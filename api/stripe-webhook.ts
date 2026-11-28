@@ -100,6 +100,14 @@ async function sendOrderConfirmationEmail({
  * safe no-op.
  */
 async function handleCheckoutCompleted(prisma: any, session: any) {
+  // "completed" does not always mean "paid": with delayed payment methods the
+  // session completes first and the money is confirmed (or fails) later, via
+  // the async_payment_* events handled below. Never create an order before then.
+  if (session.payment_status === 'unpaid') {
+    console.log('[stripe-webhook] Session completed but not yet paid, waiting:', session.id);
+    return;
+  }
+
   const intake = decodeOrderIntake(session.metadata);
   const { reservationId, productId, batchId, quantity, recipientName, deliveryMethod, deliveryFeeCents, address, marketingOptIn } = intake;
   const paymentIntentId = typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id;
@@ -254,15 +262,15 @@ async function handleCheckoutCompleted(prisma: any, session: any) {
 }
 
 /**
- * Handles `checkout.session.expired` — the customer never completed
- * payment within the hold window. Releases the reservation back to
- * available stock.
+ * Handles `checkout.session.expired` and
+ * `checkout.session.async_payment_failed` — no payment is coming. Releases the
+ * reservation back to available stock.
  */
-async function handleCheckoutExpired(session: any) {
+async function handleCheckoutAbandoned(session: any) {
   const reservationId = session.metadata?.reservationId;
   if (!reservationId) return;
   await releaseReservation(reservationId);
-  console.log(`[stripe-webhook] Released reservation ${reservationId} from expired session ${session.id}`);
+  console.log(`[stripe-webhook] Released reservation ${reservationId} from unpaid session ${session.id}`);
 }
 
 export default async function handler(req: any, res: any, deps: { prisma?: any; stripe?: any } = {}): Promise<any> {
@@ -300,10 +308,12 @@ export default async function handler(req: any, res: any, deps: { prisma?: any; 
   try {
     switch (event.type) {
       case 'checkout.session.completed':
+      case 'checkout.session.async_payment_succeeded':
         await handleCheckoutCompleted(prisma, event.data.object);
         break;
       case 'checkout.session.expired':
-        await handleCheckoutExpired(event.data.object);
+      case 'checkout.session.async_payment_failed':
+        await handleCheckoutAbandoned(event.data.object);
         break;
       default:
         // Unhandled event types are fine to ignore — Stripe considers a

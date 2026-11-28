@@ -235,6 +235,50 @@ describe('Stripe webhook handler (/api/stripe-webhook)', () => {
     expect(mockRelease).toHaveBeenCalledWith('res-2');
   });
 
+  it('does not create an order when the session completed but is still unpaid', async () => {
+    const webhookSecret = 'whsec_unpaid';
+    const { handler, prisma } = await loadHandler({ webhookSecret });
+    const txSpy = vi.spyOn(prisma, '$transaction');
+    const res = createMockRes();
+    await handler(createSignedReq(checkoutCompletedEvent({ payment_status: 'unpaid' }), webhookSecret), res);
+
+    expect(res.statusCode).toBe(200);
+    expect(txSpy).not.toHaveBeenCalled();
+    expect(mockMarkConverted).not.toHaveBeenCalled();
+    expect(mockRelease).not.toHaveBeenCalled();
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+
+  it('checkout.session.async_payment_succeeded goes on to record the order', async () => {
+    const webhookSecret = 'whsec_async_ok';
+    const { handler, prisma } = await loadHandler({ webhookSecret });
+    vi.spyOn(prisma.payment, 'findUnique').mockResolvedValue(null);
+    const txSpy = vi.spyOn(prisma, '$transaction').mockResolvedValue({ id: 'order-1', orderNumber: 'AH-2026-000001' } as any);
+    const event = { ...checkoutCompletedEvent({ payment_status: 'paid' }), type: 'checkout.session.async_payment_succeeded' };
+    const res = createMockRes();
+    await handler(createSignedReq(event, webhookSecret), res);
+
+    expect(res.statusCode).toBe(200);
+    expect(txSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('checkout.session.async_payment_failed releases the reservation', async () => {
+    const webhookSecret = 'whsec_async_failed';
+    const { handler, prisma } = await loadHandler({ webhookSecret });
+    const txSpy = vi.spyOn(prisma, '$transaction');
+    const event = {
+      id: 'evt_4',
+      type: 'checkout.session.async_payment_failed',
+      data: { object: { id: 'cs_test_789', metadata: { reservationId: 'res-3' } } },
+    };
+    const res = createMockRes();
+    await handler(createSignedReq(event, webhookSecret), res);
+
+    expect(res.statusCode).toBe(200);
+    expect(mockRelease).toHaveBeenCalledWith('res-3');
+    expect(txSpy).not.toHaveBeenCalled();
+  });
+
   it('ignores unhandled event types with a 200 (Stripe treats 2xx as delivered)', async () => {
     const webhookSecret = 'whsec_unhandled';
     const { handler } = await loadHandler({ webhookSecret });
