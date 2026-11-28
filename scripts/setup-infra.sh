@@ -306,7 +306,7 @@ ask VERCEL_URL "Paste the deployed URL (e.g. https://ajer-haus.vercel.app or you
 write_env PUBLIC_SITE_URL "$VERCEL_URL"
 open_url "https://dashboard.stripe.com/test/webhooks"
 step "Add an endpoint: ${VERCEL_URL}/api/stripe-webhook"
-step "Select events: checkout.session.completed, checkout.session.expired."
+step "Select events: checkout.session.completed, checkout.session.async_payment_succeeded, checkout.session.async_payment_failed, checkout.session.expired."
 step "Click into the new endpoint and reveal its Signing secret (whsec_...)."
 ask_secret STRIPE_WEBHOOK_SECRET "Paste the webhook signing secret:"
 write_env STRIPE_WEBHOOK_SECRET "$STRIPE_WEBHOOK_SECRET"
