@@ -1,4 +1,10 @@
+# Install scripts that must run (Prisma engines, esbuild binary).
+# pnpm 11 reads allowBuilds; pnpm 10 (used in CI) reads onlyBuiltDependencies.
 allowBuilds:
-  '@prisma/engines': set this to true or false
-  esbuild: set this to true or false
-  prisma: set this to true or false
+  '@prisma/engines': true
+  esbuild: true
+  prisma: true
+onlyBuiltDependencies:
+  - '@prisma/engines'
+  - esbuild
+  - prisma

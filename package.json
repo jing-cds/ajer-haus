@@ -56,12 +56,5 @@
   "bugs": {
     "url": "https://github.com/jing-cds/ajer-haus/issues"
   },
-  "homepage": "https://github.com/jing-cds/ajer-haus#readme",
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "@prisma/engines",
-      "esbuild",
-      "prisma"
-    ]
-  }
+  "homepage": "https://github.com/jing-cds/ajer-haus#readme"
 }
