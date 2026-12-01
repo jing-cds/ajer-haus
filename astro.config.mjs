@@ -75,7 +75,8 @@ function apiDevMiddleware() {
           if (!process.env.SITE_PASSWORD) return next();
           const { handleGate } = await server.ssrLoadModule('/src/lib/siteGate.ts');
           const chunks = [];
-          if (req.method === 'POST') for await (const c of req) chunks.push(c);
+          // Only the password form's body is read here; reading any other body would leave the API handlers nothing.
+          if (req.method === 'POST' && req.url.split('?')[0] === '/__gate') for await (const c of req) chunks.push(c);
           const request = new Request(`http://${req.headers.host}${req.url}`, {
             method: req.method,
             headers: req.headers,

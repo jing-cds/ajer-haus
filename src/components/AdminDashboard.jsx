@@ -57,7 +57,8 @@ function LoginForm({ onLoggedIn }) {
       const res = await fetch('/api/admin/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password }),
+        // Read the field itself: browser autofill can fill it without React noticing.
+        body: JSON.stringify({ password: String(new FormData(e.currentTarget).get('password') || password) }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Login failed.');
@@ -78,7 +79,7 @@ function LoginForm({ onLoggedIn }) {
           <h3 style={{ margin: 0 }}>Sign in</h3>
           <div className="poRow">
             <label htmlFor="admin-pw">Password</label>
-            <input id="admin-pw" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+            <input id="admin-pw" name="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
           </div>
           {error && <p className="poErr">{error}</p>}
           <button type="submit" className="btn" disabled={busy}>{busy ? 'Checking…' : 'Log in'}</button>
