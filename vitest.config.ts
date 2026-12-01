@@ -18,14 +18,11 @@ export default defineConfig({
       provider: 'v8',
       include: ['src/lib/**', 'api/**'],
       exclude: ['src/lib/schemas/**'],
-      // Set just under where the project is now (CI measured 81 / 79 / 72 on
-      // 2 Dec 2026). Raise these as tests are added; the Stripe webhook and
-      // checkout paths are the biggest gaps.
       thresholds: {
-        lines: 80,
-        statements: 78,
+        lines: 85,
+        statements: 85,
         functions: 85,
-        branches: 70,
+        branches: 75,
       },
     },
   },
