@@ -2,7 +2,8 @@
 import Base from '../../layouts/Base.astro';
 import OrderCancelled from '../../components/OrderCancelled.jsx';
 import '../../styles/site.css';
+const fonts = ["https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@300;400;600;700&family=Bodoni+Moda:ital,wght@0,500;0,700;1,500&family=Dela+Gothic+One&display=swap"];
 ---
-<Base title="Checkout cancelled · Ajer Haus">
+<Base title="Checkout cancelled · Ajer Haus" fonts={fonts}>
   <OrderCancelled client:only="react" />
 </Base>

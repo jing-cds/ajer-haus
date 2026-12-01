@@ -37,6 +37,9 @@ export default async function handler(req: any, res: any): Promise<any> {
   const { name, email, topic, message } = parseResult.data;
 
   if (!process.env.RESEND_API_KEY) {
+    if (process.env.VERCEL_ENV === 'production') {
+      return sendJson(res, 503, { error: 'Our form isn’t available right now. Please email hello@ajerhaus.com.' });
+    }
     console.log('[Dev/Mock] Contact message recorded:', { name, email, topic, message });
     return sendJson(res, 200, { ok: true });
   }

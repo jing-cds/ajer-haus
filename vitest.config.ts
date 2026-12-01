@@ -5,7 +5,7 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     include: ['tests/**/*.test.ts', 'src/**/*.test.ts'],
-    exclude: ['tests/e2e/**', 'node_modules/**'],
+    exclude: ['tests/e2e/**', 'tests/integration/**', 'node_modules/**'],
     env: {
       // Mocked-unit tier (tests/lib, tests/api, tests/schemas) never hits a
       // real database — this just satisfies src/lib/prisma.ts's "is

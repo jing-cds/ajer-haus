@@ -270,6 +270,7 @@ model Subscriber {
   name           String?
   email          String    @unique
   source         String?   // e.g. "notify-me", "newsletter"
+  interests      String[]  @default([]) // every waitlist joined, e.g. ["hosier","floating"]
   productId      String?   @db.Uuid @map("product_id")
   product        Product?  @relation(fields: [productId], references: [id])
   notifiedAt     DateTime? @map("notified_at")

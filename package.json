@@ -16,7 +16,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "test:integration": "DATABASE_URL=\"$TEST_DATABASE_URL\" sh -c 'prisma db push --skip-generate --accept-data-loss && vitest run --config vitest.integration.config.ts'",
+    "test:integration": "DATABASE_URL=\"$TEST_DATABASE_URL\" sh -c 'prisma db push --accept-data-loss && vitest run --config vitest.integration.config.ts'",
     "test:e2e": "playwright test"
   },
   "dependencies": {
@@ -35,6 +35,7 @@
     "zod": "^4.6.1"
   },
   "devDependencies": {
+    "@astrojs/check": "^0.9.12",
     "@playwright/test": "^1.49.0",
     "@types/pg": "^8.11.10",
     "@types/ws": "^8.18.1",

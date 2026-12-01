@@ -38,6 +38,12 @@ export const SubscribeSchema = z.object({
     .nullable()
     .transform((val) => val || undefined),
 
+  // Waitlists the visitor joined. A person can be on several at once.
+  interests: z
+    .array(z.enum(['shrine', 'hosier', 'yarra', 'fed', 'floating', 'stories', 'workshops']))
+    .max(7)
+    .optional(),
+
   // Honeypot spam trap — real users never fill this in.
   _gotcha: z
     .string()

@@ -10,7 +10,7 @@ const { title = 'Ajer Haus', fonts = [] } = Astro.props;
     <title>{title}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    {fonts.map((href) => <link rel="stylesheet" href={href} />)}
+    {fonts.map((href: string) => <link rel="stylesheet" href={href} />)}
     <!--
       Logo face: Grante (Adobe Fonts). Add your Adobe Fonts kit here, e.g.
       <link rel="stylesheet" href="https://use.typekit.net/YOUR_KIT_ID.css" />

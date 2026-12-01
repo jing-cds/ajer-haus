@@ -12,11 +12,15 @@ import unsubscribe from '../src/server/unsubscribe.js';
 import batchStatus from '../src/server/batch-status.js';
 import orderLookup from '../src/server/order-lookup.js';
 import contact from '../src/server/contact.js';
+import quote from '../src/server/quote.js';
+import suggestPlace from '../src/server/suggest-place.js';
 
 const ROUTES: Record<string, (req: any, res: any) => Promise<any> | any> = {
   subscribe,
   unsubscribe,
   contact,
+  quote,
+  'suggest-place': suggestPlace,
   'batch-status': batchStatus,
   'order-lookup': orderLookup,
 };
