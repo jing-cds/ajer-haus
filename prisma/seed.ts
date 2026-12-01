@@ -2,6 +2,7 @@
 // the Shrine candle. Run with `pnpm db:seed`.
 import { PrismaClient } from '@prisma/client';
 import { PrismaNeon } from '@prisma/adapter-neon';
+import { PrismaPg } from '@prisma/adapter-pg';
 import { neonConfig } from '@neondatabase/serverless';
 import ws from 'ws';
 import { loadDotEnv } from '../src/lib/loadDotEnv.js';
@@ -18,7 +19,11 @@ if (!connectionString) {
   console.error('DATABASE_URL is not set.');
   process.exit(1);
 }
-const prisma = new PrismaClient({ adapter: new PrismaNeon({ connectionString }) });
+// Neon needs its WebSocket driver; a plain Postgres (CI, local Docker) uses pg.
+const adapter = /neon\.tech/.test(connectionString)
+  ? new PrismaNeon({ connectionString })
+  : new PrismaPg({ connectionString });
+const prisma = new PrismaClient({ adapter });
 
 // The four places on the Scent Map. Only the Shrine is open for pre-order.
 // Prices for the other three are placeholders until they open.
