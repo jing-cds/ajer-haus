@@ -45,7 +45,7 @@ describe('admin orders handler', () => {
     await ordersHandler(authedReq({ method: 'GET' }), res);
     expect(res.statusCode).toBe(200);
     expect(res.body.orders).toHaveLength(1);
-    expect(findManySpy.mock.calls[0][0].orderBy).toEqual({ createdAt: 'desc' });
+    expect((findManySpy.mock.calls[0]![0] as any).orderBy).toEqual({ createdAt: 'desc' });
   });
 
   it('POST mark-shipped sets status/shippedAt/trackingNumber', async () => {

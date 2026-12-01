@@ -35,6 +35,7 @@
     "zod": "^4.6.1"
   },
   "devDependencies": {
+    "@astrojs/check": "^0.9.12",
     "@playwright/test": "^1.49.0",
     "@types/pg": "^8.11.10",
     "@types/ws": "^8.18.1",

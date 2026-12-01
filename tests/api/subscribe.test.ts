@@ -81,7 +81,7 @@ describe('subscribe handler (/api/subscribe)', () => {
     const res = createMockRes();
     await subscribeHandler(req({ email: 'jo@example.com', productSlug: 'yarra-at-dusk' }), res);
     expect(res.statusCode).toBe(200);
-    expect(upsertSpy.mock.calls[0][0].create.productId).toBe('prod-yarra');
+    expect((upsertSpy.mock.calls[0]![0] as any).create.productId).toBe('prod-yarra');
   });
 
   it('resets notifiedAt when switching to a different scent waitlist', async () => {
@@ -90,7 +90,7 @@ describe('subscribe handler (/api/subscribe)', () => {
     const upsertSpy = vi.spyOn(prisma.subscriber, 'upsert').mockResolvedValue({} as any);
     const res = createMockRes();
     await subscribeHandler(req({ email: 'jo@example.com', productSlug: 'new-scent' }), res);
-    expect(upsertSpy.mock.calls[0][0].update.notifiedAt).toBeNull();
+    expect((upsertSpy.mock.calls[0]![0] as any).update.notifiedAt).toBeNull();
   });
 
   it('returns 500 if the database write fails', async () => {

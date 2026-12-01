@@ -11,5 +11,7 @@ export default defineConfig({
     environment: 'node',
     include: ['tests/integration/**/*.test.ts'],
     testTimeout: 20000,
+    // Both test files wipe and refill the same database, so they must take turns.
+    fileParallelism: false,
   },
 });
