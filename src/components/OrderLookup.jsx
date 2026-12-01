@@ -28,7 +28,7 @@ export default function OrderLookup() {
   }, []);
 
   return (
-    <div className="poForm" style={{ maxWidth: 560, margin: '80px auto', padding: '0 20px' }}>
+    <div className="poForm" style={{ maxWidth: 560, margin: '96px auto', padding: '56px 44px 52px', gap: 26, lineHeight: 1.6, fontFamily: "'Josefin Sans', sans-serif" }}>
       <div className="eyebrow">Order status</div>
       {state === 'loading' && <p>Loading…</p>}
       {state === 'error' && <p className="poErr">{error}</p>}
