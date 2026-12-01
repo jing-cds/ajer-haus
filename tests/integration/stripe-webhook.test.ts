@@ -52,6 +52,8 @@ beforeAll(async () => {
   process.env.STRIPE_WEBHOOK_SECRET = WEBHOOK_SECRET;
   // The handler only calls Resend when a key is present; the mocked client above stands in for it.
   process.env.RESEND_API_KEY = 're_integration_mock_key';
+  // The order-lookup link in the email is signed with this, so it must exist.
+  process.env.SESSION_SECRET = process.env.SESSION_SECRET || 'integration-test-session-secret';
   const mod = await import('../../api/stripe-webhook.js');
   handler = mod.default;
 });
