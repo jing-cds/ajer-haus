@@ -154,7 +154,19 @@ function apiDevMiddleware() {
 export default defineConfig({
   site: 'https://www.ajerhaus.com',
   integrations: [react()],
-  redirects: { '/pre-order': '/collection' },
+  // Addresses from the earlier multi-page site point at the matching view.
+  redirects: {
+    '/pre-order': '/#stamps',
+    '/collection': '/#stamps',
+    '/shop': '/#stamps',
+    '/events': '/#story',
+    '/philosophy': '/',
+    '/delivery': '/',
+    '/map-3d': '/#mapsec',
+    '/gifting': '/#gifting',
+    '/gifting/corporate': '/#gifting',
+    '/gifting/personal': '/#gifting',
+  },
   vite: {
     plugins: [apiDevMiddleware()],
   },

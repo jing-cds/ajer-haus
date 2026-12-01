@@ -18,18 +18,19 @@ import { test, expect } from '@playwright/test';
 test.skip(!process.env.STRIPE_SECRET_KEY, 'STRIPE_SECRET_KEY not configured — skipping the Stripe-dependent E2E smoke test.');
 
 test('add to cart, checkout, and land on the Stripe-redirected success page', async ({ page }) => {
-  await page.goto('/collection');
+  await page.goto('/');
 
-  await page.getByRole('button', { name: 'More' }).first().click();
-  await page.locator('[aria-label="Cart"]').first().click();
+  await page.locator('#bagBtn').click();
+  await page.locator('#bagAdd').click();
 
-  const drawer = page.locator('.cdPanel');
+  const drawer = page.locator('#sheet');
   await expect(drawer).toBeVisible();
 
   await drawer.getByLabel('Name').fill('Playwright Test');
-  await drawer.getByLabel('Email').fill('playwright-e2e@example.com');
+  await drawer.getByLabel('Email', { exact: true }).fill('playwright-e2e@example.com');
   await drawer.getByLabel('Street address').fill('1 Test Street');
-  await drawer.getByLabel('Postcode').fill('3000');
+  await drawer.getByLabel('Suburb').fill('Melbourne');
+  await drawer.getByLabel('Postcode (Victoria)').fill('3000');
 
   await drawer.getByRole('button', { name: 'Continue to payment' }).click();
 

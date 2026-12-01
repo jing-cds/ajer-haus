@@ -1,10 +1,20 @@
 ---
-import Base from '../layouts/Base.astro';
-import Home from '../components/Home.jsx';
-import '../styles/site.css';
-import '../styles/scentmap.css';
-const fonts = ["https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@300;400;600;700&family=Bodoni+Moda:ital,wght@0,500;0,700;1,500&family=Dela+Gothic+One&display=swap"];
+import body from '../site/body.html?raw';
+import '../styles/v22.css';
 ---
-<Base title="Ajer Haus Home" fonts={fonts}>
-  <Home client:only="react" />
-</Base>
+<!doctype html>
+<html lang="en-AU">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ajer Haus · A Melbourne scent house</title>
+    <meta name="description" content="Ajer Haus is a Melbourne scent house about memory, place and scent." />
+    <link rel="icon" href="/logo.png" />
+  </head>
+  <body>
+    <Fragment set:html={body} />
+    <script>
+      import '../scripts/site.js';
+    </script>
+  </body>
+</html>

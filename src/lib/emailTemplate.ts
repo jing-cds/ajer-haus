@@ -95,6 +95,12 @@ export function notifyMeConfirmationEmail({ productName }: { productName: string
   return { html: wrap("You're on the list", bodyHtml), text };
 }
 
+/** Internal notification for forms that are a simple list of answers (gifting quote, place suggestion). */
+export function enquiryEmail(heading: string, rows: [string, string][]): { html: string; text: string } {
+  const bodyHtml = rows.map(([k, v]) => `<p style="white-space:pre-wrap;"><strong>${esc(k)}:</strong> ${esc(v)}</p>`).join('');
+  return { html: wrap(heading, bodyHtml), text: rows.map(([k, v]) => `${k}: ${v}`).join('\n') };
+}
+
 /** Internal notification to the Ajer Haus inbox for a "Say hello." contact form submission. */
 export function contactMessageEmail({
   name,

@@ -42,9 +42,13 @@ export default async function handler(req: any, res: any, deps: { prisma?: any }
     return sendJson(res, 400, { error: formatted.message, fieldErrors: formatted.fieldErrors });
   }
 
-  const { email, name, source, productSlug } = parseResult.data;
+  const { email, name, source, productSlug, interests = [] } = parseResult.data;
 
   if (!prisma) {
+    // Never tell a real visitor they're on a list that doesn't exist.
+    if (process.env.VERCEL_ENV === 'production') {
+      return sendJson(res, 503, { error: 'Signups are not available right now. Please try again later.' });
+    }
     console.log('[Dev/Mock] Subscriber recorded:', { email, name, source, productSlug });
     return sendJson(res, 200, { ok: true });
   }
@@ -55,7 +59,8 @@ export default async function handler(req: any, res: any, deps: { prisma?: any }
       product = await prisma.product.findUnique({ where: { slug: productSlug }, select: { id: true, name: true } });
     }
 
-    const existing = await prisma.subscriber.findUnique({ where: { email }, select: { productId: true } });
+    const existing = await prisma.subscriber.findUnique({ where: { email }, select: { productId: true, interests: true } });
+    const allInterests = [...new Set([...(existing?.interests ?? []), ...interests])];
     const isSwitchingWaitlist = !!product && existing && existing.productId !== product.id;
 
     await prisma.subscriber.upsert({
@@ -64,6 +69,7 @@ export default async function handler(req: any, res: any, deps: { prisma?: any }
         name: name || undefined,
         source: source || undefined,
         productId: product?.id || undefined,
+        interests: allInterests,
         ...(isSwitchingWaitlist ? { notifiedAt: null } : {}),
       },
       create: {
@@ -71,6 +77,7 @@ export default async function handler(req: any, res: any, deps: { prisma?: any }
         email,
         source: source || null,
         productId: product?.id || null,
+        interests: allInterests,
       },
     });
   } catch (dbErr) {

@@ -1,7 +1,7 @@
 // src/lib/schemas/contact.ts
 import { z } from 'zod';
 
-const TOPICS = ['An order', 'Delivery or pickup', 'Corporate gifting', 'Scent Story events', 'Something else'] as const;
+const TOPICS = ['An order', 'Delivery or pickup', 'Corporate gifting', 'Gifting (business or events)', 'Scent Story events', 'Something else'] as const;
 
 /**
  * Zod schema for POST /api/contact — the "Say hello." modal's message form.
