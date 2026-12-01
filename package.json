@@ -25,6 +25,7 @@
     "@prisma/adapter-neon": "^7.10.0",
     "@prisma/adapter-pg": "^7.10.0",
     "@prisma/client": "^7.10.0",
+    "@vercel/functions": "^3.12.0",
     "astro": "^7.4.1",
     "pg": "^8.13.1",
     "react": "^19.3.1",
