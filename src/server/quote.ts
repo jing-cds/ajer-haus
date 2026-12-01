@@ -7,6 +7,7 @@ export default enquiryHandler('quote', QuoteSchema, (q) => {
   return {
     subject: `Gifting quote: ${q.name.replace(/[\r\n]+/g, ' ')}`,
     replyTo: q.email,
+    name: q.name,
     rows: [
       ['Name', q.name],
       ['Email', q.email],

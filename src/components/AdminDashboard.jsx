@@ -203,19 +203,93 @@ function OrderRow({ order, onUpdated }) {
   );
 }
 
+function EnquiryRow({ enquiry, onUpdated }) {
+  const [open, setOpen] = useState(false);
+  const [notes, setNotes] = useState(enquiry.notes || '');
+  const [busy, setBusy] = useState(false);
+
+  const post = async (body) => {
+    setBusy(true);
+    try {
+      const res = await fetch('/api/admin/enquiries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enquiryId: enquiry.id, ...body }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Update failed.');
+      onUpdated(data.enquiry);
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <tr>
+        <td>{new Date(enquiry.createdAt).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}</td>
+        <td><strong>{enquiry.kind}</strong></td>
+        <td>{enquiry.name || '—'}<br /><a href={`mailto:${enquiry.email}?subject=${encodeURIComponent('Re: ' + enquiry.summary)}`}>{enquiry.email}</a></td>
+        <td>{enquiry.summary}</td>
+        <td>
+          <select
+            className="adminInput"
+            value={enquiry.status}
+            disabled={busy}
+            onChange={(e) => post({ action: 'set-status', status: e.target.value })}
+          >
+            {['NEW', 'IN_PROGRESS', 'QUOTED', 'WON', 'CLOSED'].map((s) => (
+              <option key={s} value={s}>{s.replace('_', ' ')}</option>
+            ))}
+          </select>
+        </td>
+        <td><button type="button" className="btn2 sm" onClick={() => setOpen(!open)}>{open ? 'Hide' : 'Details'}</button></td>
+      </tr>
+      {open && (
+        <tr>
+          <td colSpan={6}>
+            <div className="adminItems" style={{ display: 'grid', gap: 6, padding: '8px 0' }}>
+              {(enquiry.details || []).map(([label, value], i) => (
+                <span key={i}><strong>{label}:</strong> {value}</span>
+              ))}
+              {!enquiry.emailSent && <span className="poErr">The inbox email was not sent for this one.</span>}
+              <textarea
+                className="adminInput"
+                rows={3}
+                placeholder="Private notes (quote amount, what you replied, follow-up date)"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+              />
+              <div><button type="button" className="btn2 sm" disabled={busy} onClick={() => post({ action: 'save-notes', notes })}>Save notes</button></div>
+            </div>
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}
+
 function Dashboard() {
   const [orders, setOrders] = useState([]);
   const [batches, setBatches] = useState([]);
+  const [enquiries, setEnquiries] = useState([]);
   const [error, setError] = useState('');
 
   const load = async () => {
     try {
-      const [ordersRes, batchesRes] = await Promise.all([fetch('/api/admin/orders'), fetch('/api/admin/batches')]);
-      if (!ordersRes.ok || !batchesRes.ok) throw new Error('Failed to load admin data.');
+      const [ordersRes, batchesRes, enquiriesRes] = await Promise.all([
+        fetch('/api/admin/orders'),
+        fetch('/api/admin/batches'),
+        fetch('/api/admin/enquiries'),
+      ]);
+      if (!ordersRes.ok || !batchesRes.ok || !enquiriesRes.ok) throw new Error('Failed to load admin data.');
       const ordersData = await ordersRes.json();
       const batchesData = await batchesRes.json();
       setOrders(ordersData.orders);
       setBatches(batchesData.batches);
+      setEnquiries((await enquiriesRes.json()).enquiries);
     } catch (err) {
       setError(err.message);
     }
@@ -236,6 +310,30 @@ function Dashboard() {
       <div className="adminWrap">
         <h1 className="adminH1">Ajer Haus admin</h1>
         {error && <p className="poErr">{error}</p>}
+
+        <div className="adminSection">
+          <div className="adminSecHead">
+            <h2>Enquiries</h2>
+            <span className="adminCount">{enquiries.filter((e) => e.status === 'NEW').length} new · {enquiries.length} total</span>
+          </div>
+          <div className="adminTableWrap">
+            <table className="adminTable">
+              <thead>
+                <tr><th>Date</th><th>Type</th><th>From</th><th>Subject</th><th>Status</th><th></th></tr>
+              </thead>
+              <tbody>
+                {enquiries.map((q) => (
+                  <EnquiryRow
+                    key={q.id}
+                    enquiry={q}
+                    onUpdated={(updated) => setEnquiries((prev) => prev.map((x) => (x.id === updated.id ? { ...x, ...updated } : x)))}
+                  />
+                ))}
+              </tbody>
+            </table>
+            {enquiries.length === 0 && <div className="adminEmpty">No enquiries yet.</div>}
+          </div>
+        </div>
 
         <div className="adminSection">
           <div className="adminSecHead">

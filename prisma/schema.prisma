@@ -50,6 +50,17 @@ enum OrderStatus {
   @@schema("ajer_haus")
 }
 
+enum EnquiryStatus {
+  NEW
+  IN_PROGRESS
+  QUOTED
+  WON
+  CLOSED
+
+  @@map("enquiry_status")
+  @@schema("ajer_haus")
+}
+
 enum DeliveryMethod {
   DELIVERY // Victoria-only courier delivery, flat fee
   PICKUP // Melbourne CBD pickup, free
@@ -279,5 +290,26 @@ model Subscriber {
   updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at")
 
   @@map("subscribers")
+  @@schema("ajer_haus")
+}
+
+// Every gifting quote, "say hello" message and place suggestion is stored the
+// moment it arrives, so nothing is lost if email is down or not set up yet.
+// `details` holds the form as [label, value] rows, exactly as it is emailed.
+model Enquiry {
+  id        String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind      String        @db.VarChar(40) // "quote" | "contact" | "suggest-place"
+  status    EnquiryStatus @default(NEW)
+  name      String?       @db.VarChar(200)
+  email     String        @db.VarChar(320)
+  summary   String        @db.VarChar(300)
+  details   Json
+  emailSent Boolean       @default(false) @map("email_sent")
+  notes     String?
+  createdAt DateTime      @default(now()) @map("created_at")
+  updatedAt DateTime      @default(now()) @updatedAt @map("updated_at")
+
+  @@index([status, createdAt])
+  @@map("enquiries")
   @@schema("ajer_haus")
 }

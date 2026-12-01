@@ -1,12 +1,11 @@
 // src/server/contact.ts
-// The "Say hello." modal's message form. No database row — this just
-// relays the message to the Ajer Haus inbox via Resend, same as
-// src/server/subscribe.ts's confirmation email but with no Subscriber
-// upsert of its own (a contact message is not a newsletter signup).
+// The "Say hello." modal's message form. Saved to the Enquiry table (admin
+// Enquiries tab) and relayed to the Ajer Haus inbox via Resend.
 import { ContactSchema } from '../lib/schemas/contact.js';
 import { checkRateLimit } from '../lib/rateLimit.js';
 import { formatZodError, sendJson, parseRequestBody } from '../lib/apiHelper.js';
 import { FROM_EMAIL, contactMessageEmail } from '../lib/emailTemplate.js';
+import { deliverEnquiry } from './enquiryHandler.js';
 
 const CONTACT_INBOX = process.env.CONTACT_INBOX_EMAIL || 'hello@ajerhaus.com';
 
@@ -36,30 +35,27 @@ export default async function handler(req: any, res: any): Promise<any> {
 
   const { name, email, topic, message } = parseResult.data;
 
-  if (!process.env.RESEND_API_KEY) {
-    if (process.env.VERCEL_ENV === 'production') {
-      return sendJson(res, 503, { error: 'Our form isn’t available right now. Please email hello@ajerhaus.com.' });
-    }
-    console.log('[Dev/Mock] Contact message recorded:', { name, email, topic, message });
-    return sendJson(res, 200, { ok: true });
-  }
-
-  try {
-    const { Resend } = await import('resend');
-    const resend = new Resend(process.env.RESEND_API_KEY);
-    const { html, text } = contactMessageEmail({ name, email, topic, message });
-    await resend.emails.send({
-      from: FROM_EMAIL,
-      to: CONTACT_INBOX,
-      replyTo: email,
-      subject: `Contact: ${topic} — ${name}`,
-      html,
-      text,
-    });
-  } catch (emailErr) {
-    console.error('[contact] Failed to send message email:', emailErr);
-    return sendJson(res, 500, { error: 'Unable to send your message. Please try again shortly, or email hello@ajerhaus.com directly.' });
-  }
-
-  return sendJson(res, 200, { ok: true });
+  return deliverEnquiry(res, {
+    prefix: 'contact',
+    failed: 'Unable to send your message. Please try again shortly, or email hello@ajerhaus.com directly.',
+    record: {
+      name,
+      email,
+      summary: `Contact: ${topic} — ${name}`.replace(/[\r\n]+/g, ' '),
+      details: [['Name', name], ['Email', email], ['Topic', topic], ['Message', message]],
+    },
+    send: async () => {
+      const { Resend } = await import('resend');
+      const resend = new Resend(process.env.RESEND_API_KEY);
+      const { html, text } = contactMessageEmail({ name, email, topic, message });
+      await resend.emails.send({
+        from: FROM_EMAIL,
+        to: CONTACT_INBOX,
+        replyTo: email,
+        subject: `Contact: ${topic} — ${name}`,
+        html,
+        text,
+      });
+    },
+  });
 }

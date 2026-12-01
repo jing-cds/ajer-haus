@@ -1,16 +1,53 @@
 // Shared flow for forms that only need to reach the Ajer Haus inbox:
-// rate limit -> honeypot -> validate -> email. Nothing is stored.
+// rate limit -> honeypot -> validate -> save to the database -> email.
+// The database row is the source of truth: if it was saved, the visitor gets a
+// success even when email is down or not set up yet.
 import type { z } from 'zod';
 import { checkRateLimit } from '../lib/rateLimit.js';
 import { formatZodError, sendJson, parseRequestBody } from '../lib/apiHelper.js';
 import { FROM_EMAIL, enquiryEmail } from '../lib/emailTemplate.js';
+import { saveEnquiry, markEnquiryEmailed } from '../lib/enquiryStore.js';
 
 const FAILED = 'Unable to send that. Please try again shortly, or email hello@ajerhaus.com.';
+
+/**
+ * Save first, then email. `send` performs the actual Resend call and may throw.
+ * Shared by every form that ends up in the inbox (and the admin Enquiries tab).
+ */
+export async function deliverEnquiry(
+  res: any,
+  opts: {
+    prefix: string;
+    record: { name?: string | null; email: string; summary: string; details: [string, string][] };
+    failed?: string;
+    send: () => Promise<void>;
+  }
+): Promise<any> {
+  const failed = opts.failed ?? FAILED;
+  const savedId = await saveEnquiry({ kind: opts.prefix, ...opts.record });
+
+  if (!process.env.RESEND_API_KEY) {
+    if (savedId) return sendJson(res, 200, { ok: true });
+    // Without email or a database the enquiry would be lost, so only local/test runs may pretend.
+    if (process.env.VERCEL_ENV === 'production') return sendJson(res, 503, { error: failed });
+    console.log(`[Dev/Mock] ${opts.prefix}:`, opts.record.details);
+    return sendJson(res, 200, { ok: true });
+  }
+  try {
+    await opts.send();
+    if (savedId) await markEnquiryEmailed(savedId);
+  } catch (err) {
+    console.error(`[${opts.prefix}] Failed to send email:`, err);
+    // The enquiry is safely stored and shows in the admin, so don't tell the visitor it failed.
+    if (!savedId) return sendJson(res, 500, { error: failed });
+  }
+  return sendJson(res, 200, { ok: true });
+}
 
 export function enquiryHandler<S extends z.ZodType>(
   prefix: string,
   schema: S,
-  build: (data: z.output<S>) => { subject: string; replyTo: string; rows: [string, string][]; attachments?: { filename: string; content: string }[] }
+  build: (data: z.output<S>) => { subject: string; replyTo: string; rows: [string, string][]; name?: string; attachments?: { filename: string; content: string }[] }
 ) {
   return async function handler(req: any, res: any): Promise<any> {
     if (req.method !== 'POST') {
@@ -30,33 +67,27 @@ export function enquiryHandler<S extends z.ZodType>(
       const formatted = formatZodError(parsed.error);
       return sendJson(res, 400, { error: formatted.message, fieldErrors: formatted.fieldErrors });
     }
-    const { subject, replyTo, rows, attachments } = build(parsed.data);
+    const { subject, replyTo, rows, attachments, name } = build(parsed.data);
 
-    if (!process.env.RESEND_API_KEY) {
-      // Without email set up the enquiry would be lost, so only local/test runs may pretend.
-      if (process.env.VERCEL_ENV === 'production') return sendJson(res, 503, { error: FAILED });
-      console.log(`[Dev/Mock] ${prefix}:`, rows);
-      return sendJson(res, 200, { ok: true });
-    }
-    try {
-      const { Resend } = await import('resend');
-      const resend = new Resend(process.env.RESEND_API_KEY);
-      const { html, text } = enquiryEmail(subject, rows);
-      // Resend reports most failures in the result instead of throwing.
-      const result: any = await resend.emails.send({
-        from: FROM_EMAIL,
-        to: process.env.CONTACT_INBOX_EMAIL || 'hello@ajerhaus.com',
-        replyTo,
-        subject,
-        html,
-        text,
-        ...(attachments ? { attachments } : {}),
-      });
-      if (result?.error) throw result.error;
-    } catch (err) {
-      console.error(`[${prefix}] Failed to send email:`, err);
-      return sendJson(res, 500, { error: FAILED });
-    }
-    return sendJson(res, 200, { ok: true });
+    return deliverEnquiry(res, {
+      prefix,
+      record: { name, email: replyTo, summary: subject, details: rows },
+      send: async () => {
+        const { Resend } = await import('resend');
+        const resend = new Resend(process.env.RESEND_API_KEY);
+        const { html, text } = enquiryEmail(subject, rows);
+        // Resend reports most failures in the result instead of throwing.
+        const result: any = await resend.emails.send({
+          from: FROM_EMAIL,
+          to: process.env.CONTACT_INBOX_EMAIL || 'hello@ajerhaus.com',
+          replyTo,
+          subject,
+          html,
+          text,
+          ...(attachments ? { attachments } : {}),
+        });
+        if (result?.error) throw result.error;
+      },
+    });
   };
 }
