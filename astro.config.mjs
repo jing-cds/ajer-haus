@@ -68,6 +68,33 @@ function apiDevMiddleware() {
     name: 'api-dev-middleware',
     configureServer(server) {
       loadDotEnv();
+      // Same "Opening soon" gate as production (middleware.ts), so it can be
+      // previewed locally: set SITE_PASSWORD in .env and restart `pnpm dev`.
+      server.middlewares.use(async (req, res, next) => {
+        try {
+          if (!process.env.SITE_PASSWORD) return next();
+          const { handleGate } = await server.ssrLoadModule('/src/lib/siteGate.ts');
+          const chunks = [];
+          // Only the password form's body is read here; reading any other body would leave the API handlers nothing.
+          if (req.method === 'POST' && req.url.split('?')[0] === '/__gate') for await (const c of req) chunks.push(c);
+          const request = new Request(`http://${req.headers.host}${req.url}`, {
+            method: req.method,
+            headers: req.headers,
+            body: chunks.length ? Buffer.concat(chunks) : undefined,
+          });
+          const response = await handleGate(request, process.env.SITE_PASSWORD);
+          if (!response) return next();
+          res.statusCode = response.status;
+          const cookie = response.headers.getSetCookie?.() ?? [];
+          response.headers.forEach((v, k) => k !== 'set-cookie' && res.setHeader(k, v));
+          if (cookie.length) res.setHeader('set-cookie', cookie);
+          res.end(Buffer.from(await response.arrayBuffer()));
+        } catch (err) {
+          console.error('Dev gate error:', err);
+          next();
+        }
+      });
+
       server.middlewares.use(async (req, res, next) => {
         if (!req.url || !req.url.startsWith('/api/')) {
           return next();
