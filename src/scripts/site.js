@@ -15,13 +15,16 @@ const nav=$('#nav'),menu=$('#menuBtn');
 const closeMenu=()=>{nav.classList.remove('show');menu.setAttribute('aria-expanded','false')};
 menu.onclick=()=>menu.setAttribute('aria-expanded',nav.classList.toggle('show'));
 let view='home';
+// Places whose product pages and field notes are not open yet: only their stamp is.
+const LOCKED=['p-hosier','p-yarra','p-fed'];
 function show(v,push=true){
+ if(LOCKED.includes(v))v='stamps';
  closeMenu();if(v===view)return;view=v;setTimeout(()=>dispatchEvent(new Event('scroll')));
  $$('.view').forEach(x=>x.hidden=x.id!==v);
  if(push)try{history.pushState(null,'','#'+v)}catch{}
  scrollTo({top:0,behavior:'instant'});const h=$('#'+v+' h1[tabindex]');if(h&&v!=='home')h.focus({preventScroll:true});
 }
-const fromHash=()=>{const h=location.hash.slice(1),el=h&&document.getElementById(h);return el&&el.classList.contains('view')?h:'home'};
+const fromHash=()=>{const h=location.hash.slice(1),el=h&&document.getElementById(h);return el&&el.classList.contains('view')&&!LOCKED.includes(h)?h:'home'};
 addEventListener('popstate',()=>{$$('dialog[open]').forEach(d=>d.close());show(fromHash(),false)});
 function go(id){const el=document.getElementById(id);show('home');closeMenu();el.scrollIntoView({behavior:smooth(),block:'start'})}
 $$('[data-more]').forEach(b=>b.onclick=()=>{$('#place').close();show('p-'+b.dataset.more)});
@@ -249,10 +252,14 @@ $$('[data-subscribe]').forEach(b=>b.onclick=()=>{subf.scrollIntoView({behavior:s
 
 /* fortune cookie: draft messages */
 const FORTUNES=['A good memory is on its way back to you.','Someone is glad you are here.','Slow down. The best part of today is still unfolding.','A familiar scent will bring you home.','You are allowed to enjoy the small things loudly.','Something you started with care is about to bloom.','The place you need next will find you.','Your kindness stays in the room after you leave.'];
-let fi=Math.floor(Math.random()*FORTUNES.length);
-$('#cookie').onclick=()=>{const c=$('#cookie'),p=$('#fortuneText');fi=(fi+1)%FORTUNES.length;
- if(c.classList.contains('open')){c.classList.remove('open');p.classList.remove('out');void p.offsetWidth}
- c.classList.add('open');c.setAttribute('aria-expanded','true');p.textContent=FORTUNES[fi];p.classList.add('out');$('#cookieHint').textContent='Crack another'};
+// One fortune per visit: the cookie cracks once, then closes again, and
+// cracking it again shows the same slip.
+let fortune='';try{fortune=sessionStorage.getItem('ah_fortune')||''}catch{}
+if(!FORTUNES.includes(fortune)){fortune=FORTUNES[Math.floor(Math.random()*FORTUNES.length)];try{sessionStorage.setItem('ah_fortune',fortune)}catch{}}
+$('#cookie').onclick=()=>{const c=$('#cookie'),p=$('#fortuneText'),h=$('#cookieHint'),opening=!c.classList.contains('open');
+ c.classList.toggle('open',opening);c.setAttribute('aria-expanded',opening);
+ p.classList.toggle('out',opening);p.textContent=opening?fortune:'';
+ h.textContent=opening?'Close it again':'Crack me open'};
 /* polaroid wall: pick one picture up at a time */
 $$('.pol').forEach(b=>b.onclick=()=>{const on=b.getAttribute('aria-pressed')!=='true';$$('.pol').forEach(x=>{x.setAttribute('aria-pressed',x===b&&on);x.parentElement.classList.toggle('lift',x===b&&on)})});
 
