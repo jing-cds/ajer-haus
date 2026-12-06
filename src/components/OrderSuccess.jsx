@@ -10,7 +10,7 @@ export default function OrderSuccess() {
   return (
     <Envelope eyebrow="Pre-order confirmed" title="Thank you.">
       <p>
-        Your payment went through. We're emailing your confirmation and order number now — it can take a minute or
+        Your payment went through. We're emailing your confirmation and order number now, it can take a minute or
         two to arrive, so check your spam folder if you don't see it.
       </p>
       <a className="btn" href="/">Back to Ajer Haus</a>

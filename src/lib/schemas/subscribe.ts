@@ -2,7 +2,7 @@
 import { z } from 'zod';
 
 /**
- * Zod schema for POST /api/subscribe — both the general newsletter and the
+ * Zod schema for POST /api/subscribe, both the general newsletter and the
  * per-scent "notify me when it's poured" signup (distinguished by whether
  * productSlug is set).
  */
@@ -44,7 +44,7 @@ export const SubscribeSchema = z.object({
     .max(7)
     .optional(),
 
-  // Honeypot spam trap — real users never fill this in.
+  // Honeypot spam trap, real users never fill this in.
   _gotcha: z
     .string()
     .max(0, 'Spam detected')

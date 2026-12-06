@@ -1,4 +1,4 @@
-// POST /api/quote — gifting quote request, emailed to the inbox with the logo attached.
+// POST /api/quote, gifting quote request, emailed to the inbox with the logo attached.
 import { QuoteSchema, QUOTE_TIERS, ADD_ONS } from '../lib/schemas/enquiry.js';
 import { enquiryHandler } from './enquiryHandler.js';
 
@@ -20,6 +20,7 @@ export default enquiryHandler('quote', QuoteSchema, (q) => {
       ['Logo', story ? 'Not applicable' : { upload: 'Attached', later: 'To be sent later', none: 'No logo' }[q.logoStatus]],
       ['Notes', q.notes || 'None'],
     ],
+    copy: { heading: 'We have your gifting request', intro: 'Thank you. We reply with a quote within 2 to 3 business days. Here is a copy of what you sent us.' },
     attachments: !story && q.logoStatus === 'upload' && q.logo ? [q.logo] : undefined,
   };
 });

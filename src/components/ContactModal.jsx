@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 
 // The "Say hello." modal. Lived as ~270 lines of duplicated JSX in every
-// page component, with a `sendMsg` that only ever flipped local state —
+// page component, with a `sendMsg` that only ever flipped local state -
 // no message was ever sent anywhere. This is the one place it's wired to
 // POST /api/contact. Parent components keep `contactOpen`/`closeOv` only
 // to decide whether to render this and to close it (also used to coordinate

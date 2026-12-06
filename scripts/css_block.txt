@@ -1,0 +1,8 @@
+
+/* gifting: four packages, payment policy, ingredient list */
+.gcards{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:1199px){.gcards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.gcards{grid-template-columns:1fr}}
+.policy ul{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:14px;max-width:760px}
+.policy li{border-left:2px solid var(--pop);padding-left:14px}
+.ppanel ul{padding-left:20px}.ppanel ul.ings{columns:2;max-width:420px}

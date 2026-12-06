@@ -1,12 +1,13 @@
 // The single-page storefront: views, map, bag, forms. Markup is in src/site/body.html.
 import { readCart, writeCart, CART_EVENT } from '../data/cart.js';
+import { applyText } from '../lib/siteContent.ts';
 import { MAX_QTY } from '../data/shop.js';
 
-const P={"shrine": {"no": "01", "name": "Shrine of <em>Remembrance</em>", "plain": "Shrine of Remembrance", "bg": "#2C187A", "open": true, "short": "Shrine"}, "hosier": {"no": "02", "name": "Love Affair <em>at Hosier</em>", "plain": "Love Affair at Hosier", "bg": "#B8144A", "open": false, "short": "Hosier"}, "yarra": {"no": "03", "name": "Yarra <em>at Dusk</em>", "plain": "Yarra at Dusk", "bg": "#EDBA4C", "open": false, "short": "Yarra"}, "fed": {"no": "04", "name": "Night Out <em>at Fed Square</em>", "plain": "Night Out at Fed Square", "bg": "#3A6E67", "open": false, "short": "Fed Square"}};
+const P={"shrine": {"no": "01", "name": "Strangers at the <em>Shrine</em>", "plain": "Strangers at the Shrine", "bg": "#2C187A", "open": true, "short": "Shrine"}, "hosier": {"no": "02", "name": "Love Affair <em>at Hosier</em>", "plain": "Love Affair at Hosier", "bg": "#B8144A", "open": false, "short": "Hosier"}, "yarra": {"no": "03", "name": "Yarra <em>at Dusk</em>", "plain": "Yarra at Dusk", "bg": "#EDBA4C", "open": false, "short": "Yarra"}, "fed": {"no": "04", "name": "Night Out <em>at Fed Square</em>", "plain": "Night Out at Fed Square", "bg": "#3A6E67", "open": false, "short": "Fed Square"}};
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const smooth=()=>reduce.matches?'auto':'smooth';
-const state={qty:Math.min(MAX_QTY,readCart().qty||0),method:'delivery',joined:new Set(),buyer:{name:'',email:'',address:'',suburb:'',postcode:'',marketingOptIn:false}};
+const state={items:{...readCart().items},method:'delivery',joined:new Set(),buyer:{name:'',email:'',address:'',suburb:'',postcode:'',marketingOptIn:false}};
 const NAMES={floating:'Floating candles',stories:'the next Scent Story',workshops:'candle-making workshops'};
 Object.keys(P).forEach(k=>NAMES[k]=P[k].plain);
 
@@ -98,8 +99,9 @@ const joinList=(email,ids,gotcha)=>api('/api/subscribe',{email,source:'notify-me
 const trap=f=>{if(!f.elements._gotcha){const i=document.createElement('input');i.type='text';i.name='_gotcha';i.tabIndex=-1;i.autocomplete='off';i.setAttribute('aria-hidden','true');i.style.cssText='position:absolute;left:-9999px;width:1px;height:1px;opacity:0';f.appendChild(i)}};
 
 function refresh(){
- $('#count').textContent=state.qty;
- $$('[data-add]').forEach(b=>b.textContent=state.qty?'✓ In your bag · view':'Pre-order P.01');
+ $('#count').textContent=bagCount();
+ $$('[data-add]').forEach(b=>b.textContent=state.items.shrine?'✓ In your bag · view':'Pre-order P.01');
+ $$('[data-addf]').forEach(b=>b.textContent=state.items.floating?'✓ In your bag · view':'Pre-order');
  $$('[id^="p-"] [data-wait]').forEach(x=>x.textContent=state.joined.has(x.dataset.wait)?'✓ We’ll email you':'Coming soon · Notify me');
  $$('.sheetp [data-wait]').forEach(x=>x.textContent=state.joined.has(x.dataset.wait)?'✓ We’ll email you':'Coming soon · Notify me');
  $$('.duo [data-wait]').forEach(x=>{if(state.joined.has(x.dataset.wait))x.textContent='✓ On the list'});
@@ -107,9 +109,10 @@ function refresh(){
 }
 function add(b){
  const box=b.closest('.sheetp')||b.closest('.pbuy');
- setQty(1);stamp('shrine','ADDED TO BAG',box);live.textContent='Shrine of Remembrance added to your bag';
+ setQty('shrine',1);stamp('shrine','ADDED TO BAG',box);live.textContent='Strangers at the Shrine added to your bag';
 }
-$$('[data-add]').forEach(b=>b.onclick=()=>state.qty?openBag():add(b));
+$$('[data-add]').forEach(b=>b.onclick=()=>state.items.shrine?openBag():add(b));
+$$('[data-addf]').forEach(b=>b.onclick=()=>{if(!state.items.floating)setQty('floating',1);openBag()});
 
 /* sheets */
 const sheet=$('#sheet'),body=$('#sheetBody');
@@ -139,10 +142,11 @@ handle(inline,f=>{$('.ok',f).textContent='';return !$$('[name=place]:checked',f)
  const ids=$$('[name=place]:checked',f).map(i=>i.value);await joinList(f.email.value,ids,f.elements._gotcha.value);ids.forEach(i=>state.joined.add(i));refresh();$('.ok',f).textContent='ON THE LIST · '+ids.map(i=>P[i].short).join(', ')});
 
 /* gifting: mock-up preview, add-ons and the quote form */
-const ADD={"card": ["Message card", "A printed card with your words."], "wrap": ["Kraft paper + ribbon", "Wrapped in jeweller’s kraft paper and tied with ribbon."], "post": ["Several addresses", "Sent to more than one address in Victoria."], "story": ["Scent Story session", "A private smell, solve and make session for your group."], "scent": ["New scent", "A scent made for you. It takes 8–10 weeks or more and needs a larger run, confirmed in your quote."]};
-const TIERS={'01':{name:'01 · Your logo, our place',min:24,adds:['card','wrap']},'02':{name:'02 · Your colours, our world',min:48,adds:['card','wrap','post']},'03':{name:'03 · Your place, illustrated',min:96,adds:['story','scent','wrap']},
- '':{name:'Not sure yet',min:24,adds:['card','wrap','post','story','scent']},story:{name:'Private Scent Story (team session)',min:1,adds:[]}};
-const PICK={'01':new Set(),'02':new Set(),'03':new Set(),'':new Set(),story:new Set()};
+const ADD={"card": ["Message card", "A printed card with your words."], "wrap": ["Mini bag + ribbon", "Packed in a mini bag and tied with ribbon."], "post": ["Several addresses", "Sent to more than one address in Victoria."], "story": ["Scent Story session", "A private smell, solve and make session for your group."], "scent": ["Your new scent by Ajer Haus", "A scent made for you. It takes 8–10 weeks or more and needs a larger run, confirmed in your quote."], "sculpt": ["Your place sculpture", "A sculpted candle of your place, scoped and priced in your quote."]};
+const TIERS={'01':{name:'01 · Your logo, our place',min:24,adds:['card','wrap']},'02':{name:'02 · Your colours, our world',min:48,adds:['card','wrap','post']},'03':{name:'03 · Your place, illustrated',min:96,adds:['scent','story','wrap']},
+ '04':{name:'04 · Your place, sculpted',min:192,adds:['sculpt','scent','story','wrap']},
+ '':{name:'Not sure yet',min:24,adds:['card','wrap','post','story','scent','sculpt']},story:{name:'Private Scent Story (team session)',min:1,adds:[]}};
+const PICK={'01':new Set(),'02':new Set(),'03':new Set(),'04':new Set(),'':new Set(),story:new Set()};
 const gift={logo:null,file:''};
 function readLogo(input,err,done){const f=input.files[0];if(!f)return;
  if(!/^image\/(png|jpeg|webp|svg\+xml)$/.test(f.type)){err.textContent='Choose a PNG, JPG, WebP or SVG file.';input.value='';return}
@@ -158,7 +162,7 @@ function openQuote(tier){
  open('Gifting enquiry',`<h2>Request a <em>quote.</em></h2><p>Replies in 2–3 business days.</p><form novalidate class="qform">
  <label class="field">Name<input type="text" name="fullname" autocomplete="name"></label>${emailField('Work email')}<p class="hint">A personal email is fine for weddings and parties.</p>
  <label class="field">Phone (optional)<input type="tel" name="phone" autocomplete="tel" inputmode="tel"></label>
- <label class="field">Option<select name="tier">${['01','02','03','','story'].map(k=>`<option value="${k}"${k===tier?' selected':''}>${TIERS[k].name}</option>`).join('')}</select></label>
+ <label class="field">Option<select name="tier">${['01','02','03','04','','story'].map(k=>`<option value="${k}"${k===tier?' selected':''}>${TIERS[k].name}</option>`).join('')}</select></label>
  <fieldset class="qadds"><legend>Add-ons</legend><div></div></fieldset>
  <label class="field">Occasion<select name="occasion"><option value="">Choose one</option><option>Client or team gifts</option><option>Shop, stay or studio welcome</option><option>Wedding</option><option>Party or celebration</option><option>Something else</option></select></label>
  <div class="field"><label for="qQty" class="qlabel"></label><div class="stepq"><button type="button" data-step="-1" aria-label="Fewer">−</button><input type="number" id="qQty" name="qty" inputmode="numeric"><button type="button" data-step="1" aria-label="More">+</button></div><p class="hint qhint"></p></div>
@@ -171,7 +175,7 @@ function openQuote(tier){
  const T=()=>TIERS[f.tier.value];
  function logoUI(){$('.qerr',f).textContent='';$('.qlogo-have',f).hidden=!gift.logo;$('.qlogo-none',f).hidden=!!gift.logo;if(gift.logo){$('.qlogo-have img',f).src=gift.logo;$('.qlogo-have span',f).textContent='Uploaded: '+gift.file}}
  f.addEventListener('input',()=>{$('.qerr',f).textContent=''});
- function days(){const t=f.tier.value,d=f.by.value,need={'01':21,'02':35,'03':49}[t];$('.dhint',f).textContent=d&&need&&(new Date(d)-new Date(today))/864e5<need?'That’s sooner than the draft timing for this option. We’ll say what’s possible in your quote.':''}
+ function days(){const t=f.tier.value,d=f.by.value,need={'01':21,'02':28,'03':56,'04':84}[t];$('.dhint',f).textContent=d&&need&&(new Date(d)-new Date(today))/864e5<need?'That’s sooner than the usual turnaround for this option. We’ll say what’s possible in your quote.':''}
  function tierUI(reset){const t=f.tier.value,story=t==='story',set=PICK[t],box=$('.qadds',f);
   box.hidden=!T().adds.length;$('div',box).innerHTML=T().adds.map(k=>`<label class="chk"><input type="checkbox" name="add" value="${k}"${set.has(k)?' checked':''}><span>${ADD[k][0]}</span></label>`).join('');
   $('.qlabel',f).textContent=story?'How many people?':'How many candles?';q.step=story?1:24;q.min=T().min;if(reset||+q.value<T().min)q.value=story?'':T().min;
@@ -204,14 +208,19 @@ function openSuggest(){
  handle($('form',body),f=>!f.place.value.trim()?'Name the place.':!validEmail(f.email.value)?'Enter an email like name@example.com.':'',async f=>{await api('/api/suggest-place',{place:f.place.value,email:f.email.value,_gotcha:f.elements._gotcha.value});open('Suggest a place',`<h2>Got <em>it.</em></h2><p>Thank you for telling us where yours happens.</p>`)});
 }
 const money=c=>'$'+(c%100?(c/100).toFixed(2):c/100);
-function setQty(n){state.qty=Math.max(0,Math.min(MAX_QTY,n));writeCart({qty:state.qty});refresh()}
+const PRODUCTS={shrine:{slug:SLUG.shrine,name:'Strangers at the Shrine',price:2600,sub:'90g tin · $26'},floating:{slug:'floating-candles',name:'Floating candles, set of 3',price:1800,sub:'3 for $18 · random selection by Ajer Haus'}};
+function bagCount(){return Object.values(state.items).reduce((a,n)=>a+n,0)}
+function setQty(k,n){state.items[k]=Math.max(0,Math.min(MAX_QTY,n));writeCart({items:{...state.items}});refresh()}
 const field=(label,name,type,auto)=>`<label class="field">${label}<input type="${type}" name="${name}" autocomplete="${auto}" value="${esc(state.buyer[name])}"></label>`;
 function openBag(){
- if(!state.qty){open('Your bag','<h2>Nothing yet.</h2><p>P.01 Shrine of Remembrance is open for pre-order.</p><button class="btn pop w" id="bagAdd" style="margin-top:16px">Pre-order P.01 · $26</button><p class="err" role="alert"></p>');
-  $('#bagAdd').onclick=()=>{setQty(1);openBag()};return}
- const sub=state.qty*2600,free=sub>=7500,pickup=state.method==='pickup',ship=pickup||free?0:1020,more=Math.max(0,Math.ceil((7500-sub)/2600));
- open('Your bag · pre-order',`<div class="item"><div class="sw"></div><div class="info"><b>Shrine of Remembrance</b><br>90g tin · $26<br>Dispatch [date to confirm]<div class="qty"><button id="less" aria-label="One fewer">−</button><output aria-live="polite">${state.qty}</output><button id="moreBtn" aria-label="One more">+</button></div></div></div>
- <div style="margin-top:22px"><b>${pickup?'CBD pickup is free.':free?'Free Victoria delivery unlocked.':'Add '+more+' more for free Victoria delivery.'}</b>${pickup?'':`<div class="prog" role="progressbar" aria-label="Toward free delivery" aria-valuemin="0" aria-valuemax="75" aria-valuenow="${Math.min(75,sub/100)}"><i></i></div><span class="fine">${money(Math.min(sub,7500))} of $75</span>`}</div>
+ const keys=Object.keys(PRODUCTS).filter(k=>state.items[k]>0);
+ if(!keys.length){open('Your bag','<h2>Nothing yet.</h2><p>P.01 Strangers at the Shrine and our floating candles are open for pre-order.</p><button class="btn pop w" id="bagAdd" style="margin-top:16px">Pre-order P.01 · $26</button><button class="btn w" id="bagAddF" style="margin-top:10px">Floating candles · 3 for $18</button><p class="err" role="alert"></p>');
+  $('#bagAdd').onclick=()=>{setQty('shrine',1);openBag()};$('#bagAddF').onclick=()=>{setQty('floating',1);openBag()};return}
+ const sub=keys.reduce((a,k)=>a+state.items[k]*PRODUCTS[k].price,0),free=sub>=7500,pickup=state.method==='pickup',ship=pickup||free?0:1020;
+ const more=keys.length===1&&keys[0]==='shrine'?'Add '+Math.max(0,Math.ceil((7500-sub)/2600))+' more':'Add '+money(Math.max(0,7500-sub))+' more';
+ const lines=keys.map(k=>`<div class="item"><div class="sw"${k==='floating'?' style="background:#8FBFCC"':''}></div><div class="info"><b>${PRODUCTS[k].name}</b><br>${PRODUCTS[k].sub}<br>Dispatch 18-20th December 2026<div class="qty"><button data-less="${k}" aria-label="One fewer">−</button><output aria-live="polite">${state.items[k]}</output><button data-more="${k}" aria-label="One more">+</button></div></div></div>`).join('');
+ open('Your bag · pre-order',`${lines}
+ <div style="margin-top:22px"><b>${pickup?'CBD pickup is free.':free?'Free Victoria delivery unlocked.':more+' for free Victoria delivery.'}</b>${pickup?'':`<div class="prog" role="progressbar" aria-label="Toward free delivery" aria-valuemin="0" aria-valuemax="75" aria-valuenow="${Math.min(75,sub/100)}"><i></i></div><span class="fine">${money(Math.min(sub,7500))} of $75</span>`}</div>
  <div style="margin-top:16px"><label class="opt"><input type="radio" name="m" value="delivery" ${pickup?'':'checked'}> Victoria delivery</label><label class="opt"><input type="radio" name="m" value="pickup" ${pickup?'checked':''}> Free announced CBD pickup</label></div>
  <div style="margin-top:16px"><div class="sum"><span>Candles</span><span>${money(sub)}</span></div><div class="sum"><span>${pickup?'Pickup':'Delivery'}</span><span>${ship?money(ship):'Free'}</span></div><div class="sum total"><span>Total</span><span>${money(sub+ship)}</span></div></div>
  <form id="checkout" novalidate style="margin-top:18px">
@@ -222,10 +231,10 @@ function openBag(){
  const co=$('#checkout',body);
  co.addEventListener('input',e=>{const t=e.target;if(t.name in state.buyer)state.buyer[t.name]=t.type==='checkbox'?t.checked:t.value;$('.err',co).textContent=''});
  handle(co,()=>{const b=state.buyer;return !b.name.trim()?'Enter your name.':!validEmail(b.email.trim())?'Enter an email like name@example.com.':pickup?'':!b.address.trim()?'Enter your street address.':!b.suburb.trim()?'Enter your suburb.':!/^3\d{3}$/.test(b.postcode.trim())?'We deliver within Victoria only (postcodes 3000–3999).':''},
-  async()=>{const b=state.buyer,r=await api('/api/create-checkout-session',{slug:SLUG.shrine,quantity:state.qty,name:b.name.trim(),email:b.email.trim(),method:state.method,...(pickup?{}:{address:b.address.trim(),suburb:b.suburb.trim(),postcode:b.postcode.trim()}),marketingOptIn:b.marketingOptIn});location.assign(r.url)});
+  async()=>{const b=state.buyer,r=await api('/api/create-checkout-session',{items:keys.map(k=>({slug:PRODUCTS[k].slug,quantity:state.items[k]})),name:b.name.trim(),email:b.email.trim(),method:state.method,...(pickup?{}:{address:b.address.trim(),suburb:b.suburb.trim(),postcode:b.postcode.trim()}),marketingOptIn:b.marketingOptIn});location.assign(r.url)});
  const bar=$('.prog i',body);if(bar)requestAnimationFrame(()=>bar.style.width=Math.min(100,sub/75)+'%');
- $('#less').onclick=()=>{setQty(state.qty-1);openBag()};
- $('#moreBtn').onclick=()=>{setQty(state.qty+1);openBag()};
+ $$('[data-less]',body).forEach(x=>x.onclick=()=>{setQty(x.dataset.less,state.items[x.dataset.less]-1);openBag()});
+ $$('[data-more]',body).forEach(x=>x.onclick=()=>{setQty(x.dataset.more,state.items[x.dataset.more]+1);openBag()});
  $$('[name=m]',body).forEach(r=>r.onchange=()=>{state.method=r.value;openBag();$('[name=m]:checked',body).focus()});
 }
 $('#bagBtn').onclick=openBag;
@@ -243,7 +252,8 @@ function openInfo(key){
 }
 $('#infoClose').onclick=()=>info.close();
 info.addEventListener('click',e=>{if(e.target===info)info.close()});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-info]');if(b)openInfo(b.dataset.info)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-info]');if(b)openInfo(b.dataset.info);const a=e.target.closest('a[href="/care"]');if(a&&!e.metaKey&&!e.ctrlKey){e.preventDefault();openInfo('care')}});
+if(location.hash==='#care'){history.replaceState(null,'','/');setTimeout(()=>openInfo('care'))}
 
 /* subscribe */
 const subf=$('#subscribe');
@@ -310,4 +320,38 @@ pins.forEach(g=>{const up=()=>{while(g.nextElementSibling)g.parentNode.insertBef
 setTimeout(syncFn);
 refresh();if(fromHash()!=='home')show(fromHash(),false);
 else if(location.hash==='#mapsec')setTimeout(()=>go('mapsec'));
-addEventListener(CART_EVENT,()=>{state.qty=Math.min(MAX_QTY,readCart().qty||0);refresh()});
+addEventListener(CART_EVENT,()=>{state.items={...readCart().items};refresh()});
+// Gifting tier cards come from the admin (Design services tab); falls back to the page text.
+fetch('/api/site-content').then(r=>r.ok?r.json():null).then(d=>{
+  if(d&&d.text){applyText(document,d.text);renderPlaylists(d.text);catalogue(d.text)}
+  if(!d||!Array.isArray(d.tiers))return;
+  d.tiers.forEach(t=>{
+    const li=document.querySelector('.gcards li[data-card="'+t.id+'"]');
+    if(!li)return;
+    const kick=li.querySelector('.kick');if(kick)kick.textContent=(t.name?t.name+' · ':'')+t.from;
+    const h=li.querySelector('h3');
+    if(h){h.textContent=t.lead+(t.em?' ':'');if(t.em){const em=document.createElement('em');em.textContent=t.em;h.appendChild(em)}}
+    if(t.addons)Object.entries(t.addons).forEach(([id,label])=>{const b=li.querySelector('.addon[data-add-on="'+id+'"]');if(!b)return;const tn=[...b.childNodes].filter(n=>n.nodeType===3).pop();if(tn)tn.textContent=label});
+    const ul=li.querySelector('.gbul');
+    if(ul){ul.textContent='';t.bullets.forEach(b=>{const x=document.createElement('li');x.textContent=b;ul.appendChild(x)})}
+  });
+}).catch(()=>{});
+// Each place can have a Spotify playlist on its own page. Shrine's is the default; others are set in the admin.
+const DEFAULT_PLAYLISTS={shrine:'https://open.spotify.com/playlist/10iYgQaQsU3cPHfYPxw2Bs'};
+function renderPlaylists(text){
+ ['shrine','hosier','yarra','fed'].forEach(pid=>{
+  const old=document.querySelector('#p-'+pid+' .listen');if(old)old.remove();
+  const url=text&&text[pid+'.playlist']!==undefined?text[pid+'.playlist']:DEFAULT_PLAYLISTS[pid]||'';
+  const m=(url||'').match(/open\.spotify\.com\/(playlist|album)\/([A-Za-z0-9]+)/);
+  const fn=document.querySelector('#p-'+pid+' section.fn');if(!m||!fn)return;
+  const sec=document.createElement('section');const size=((text&&text[pid+'.playlistSize'])||'compact').toLowerCase().trim();const sz=['medium','full'].includes(size)?size:'compact';sec.className='listen '+sz;sec.innerHTML='<span class="up kick">Listen</span><h2>The playlist for <em>this place.</em></h2><div class="listenEmbed"></div>';
+  const f=document.createElement('iframe');f.src='https://open.spotify.com/embed/'+m[1]+'/'+m[2];f.height=sz==='compact'?'152':'352';f.loading='lazy';f.title='Playlist on Spotify';f.allow='autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
+  sec.querySelector('.listenEmbed').appendChild(f);fn.parentNode.insertBefore(sec,fn);
+ });
+}
+renderPlaylists(null);catalogue(null);
+function catalogue(text){
+ const set=text&&text['gifting.catalogueUrl'];const url=set||'/site/ajer-haus-custom-catalogue.pdf';const b=document.getElementById('catBtn');
+ if(!b||!url||!/^(https?:\/\/|\/)/i.test(url))return;
+ b.disabled=false;b.textContent='Download the catalogue (PDF)';b.onclick=()=>window.open(url,'_blank','noopener');
+}

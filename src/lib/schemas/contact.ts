@@ -4,7 +4,7 @@ import { z } from 'zod';
 const TOPICS = ['An order', 'Delivery or pickup', 'Corporate gifting', 'Gifting (business or events)', 'Scent Story events', 'Something else'] as const;
 
 /**
- * Zod schema for POST /api/contact — the "Say hello." modal's message form.
+ * Zod schema for POST /api/contact, the "Say hello." modal's message form.
  */
 export const ContactSchema = z.object({
   name: z
@@ -33,7 +33,7 @@ export const ContactSchema = z.object({
     .min(1, 'Please enter a message')
     .max(4000, 'Message must be under 4000 characters'),
 
-  // Honeypot spam trap — real users never fill this in.
+  // Honeypot spam trap, real users never fill this in.
   _gotcha: z
     .string()
     .max(0, 'Spam detected')

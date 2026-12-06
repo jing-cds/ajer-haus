@@ -1,7 +1,7 @@
 // api/[...route].ts
 // Catch-all dispatcher for the lighter-traffic customer-facing endpoints
 // (subscribe, unsubscribe, batch-status, order-lookup), consolidated into
-// one Vercel Serverless Function — same trick Unstitch uses
+// one Vercel Serverless Function, same trick Unstitch uses
 // (~/Unstitch/api/[...route].ts) to stay well under Vercel's Hobby-plan
 // 12-function cap. Checkout and the Stripe webhook stay in their own
 // standalone functions (see api/create-checkout-session.ts,
@@ -14,6 +14,7 @@ import orderLookup from '../src/server/order-lookup.js';
 import contact from '../src/server/contact.js';
 import quote from '../src/server/quote.js';
 import suggestPlace from '../src/server/suggest-place.js';
+import siteContent from '../src/server/site-content.js';
 
 const ROUTES: Record<string, (req: any, res: any) => Promise<any> | any> = {
   subscribe,
@@ -23,6 +24,7 @@ const ROUTES: Record<string, (req: any, res: any) => Promise<any> | any> = {
   'suggest-place': suggestPlace,
   'batch-status': batchStatus,
   'order-lookup': orderLookup,
+  'site-content': siteContent,
 };
 
 export default async function handler(req: any, res: any): Promise<any> {

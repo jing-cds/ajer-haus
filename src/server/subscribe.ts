@@ -10,11 +10,11 @@ import { formatZodError, sendJson, parseRequestBody } from '../lib/apiHelper.js'
 import defaultPrisma from '../lib/prisma.js';
 import { sign } from '../lib/signedToken.js';
 import { getSiteOrigin } from '../lib/siteOrigin.js';
-import { FROM_EMAIL, notifyMeConfirmationEmail } from '../lib/emailTemplate.js';
+import { FROM_EMAIL, REPLY_TO_EMAIL, notifyMeConfirmationEmail } from '../lib/emailTemplate.js';
 
 const UNSUBSCRIBE_TOKEN_TTL_SECONDS = 365 * 24 * 60 * 60;
 
-// `deps.prisma` defaults to the real singleton — passed explicitly only by
+// `deps.prisma` defaults to the real singleton, passed explicitly only by
 // a caller (or test) that wants a real injected client instead of
 // vi.mock-ing this whole module.
 export default async function handler(req: any, res: any, deps: { prisma?: any } = {}): Promise<any> {
@@ -32,7 +32,7 @@ export default async function handler(req: any, res: any, deps: { prisma?: any }
 
   const rawBody = parseRequestBody(req);
   if (rawBody._gotcha) {
-    // Honeypot tripped — pretend success so the bot doesn't learn anything.
+    // Honeypot tripped, pretend success so the bot doesn't learn anything.
     return sendJson(res, 200, { ok: true });
   }
 
@@ -94,6 +94,7 @@ export default async function handler(req: any, res: any, deps: { prisma?: any }
       const { html, text } = notifyMeConfirmationEmail({ productName: product?.name || 'the next place' });
       await resend.emails.send({
         from: FROM_EMAIL,
+        replyTo: REPLY_TO_EMAIL,
         to: email,
         subject: product ? `You're on the list for ${product.name}` : "You're on the Ajer Haus list",
         html: `${html}<p style="font-size:11px;color:#999;margin-top:16px;"><a href="${unsubscribeLink}">Unsubscribe</a></p>`,

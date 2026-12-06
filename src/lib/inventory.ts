@@ -4,8 +4,8 @@
  * Unstitch's equivalent (src/lib/inventory.ts, `~/Unstitch`) locks
  * individual, already-materialized `Unit` rows with
  * `SELECT ... FOR UPDATE SKIP LOCKED`. Ajer Haus doesn't serialize
- * individual units — stock is just `Batch.totalUnits` minus however much is
- * currently held/sold — so instead this locks the single `Batch` row with
+ * individual units, stock is just `Batch.totalUnits` minus however much is
+ * currently held/sold, so instead this locks the single `Batch` row with
  * `SELECT ... FOR UPDATE` (no SKIP LOCKED: concurrent callers against the
  * *same* batch must queue and re-check, not skip past each other and both
  * read a stale "available" count) and computes availability from that one
@@ -15,12 +15,12 @@
  *
  * This is covered by a real-Postgres integration test
  * (tests/integration/inventory.test.ts) that fires concurrent reservations
- * against a single-unit batch and asserts exactly one succeeds — the kind
+ * against a single-unit batch and asserts exactly one succeeds, the kind
  * of race a mocked-transaction unit test cannot catch.
  *
  * IMPORTANT: like Unstitch, this requires the Neon driver adapter's
  * WebSocket connection mode (`@prisma/adapter-neon` + `ws`), which holds one
- * real connection for the duration of an interactive transaction — the
+ * real connection for the duration of an interactive transaction, the
  * alternative HTTP/fetch-based Neon driver does not support row locking and
  * must not be substituted in here.
  */
@@ -56,7 +56,7 @@ export class BatchNotFoundError extends Error {
  * even if nothing has swept their status to RELEASED yet) minus whatever
  * has already been sold (committed as an OrderItem).
  *
- * `tx` is optional — pass the active transaction client when calling this
+ * `tx` is optional, pass the active transaction client when calling this
  * from inside one (as reserveStockForBatch does, against the row it just
  * locked); omit it for a plain, non-locking read (e.g. a public
  * "how much stock is left" status endpoint).
@@ -83,8 +83,8 @@ export async function getAvailableStock(batchId: string, tx: any = prisma): Prom
 }
 
 /**
- * Locks the batch row, checks real availability, and — if enough stock
- * remains — creates an ACTIVE Reservation holding `quantity` units until
+ * Locks the batch row, checks real availability, and, if enough stock
+ * remains, creates an ACTIVE Reservation holding `quantity` units until
  * `expiresAt`. Throws InsufficientStockError (creating nothing) otherwise.
  */
 export async function reserveStockForBatch(
@@ -96,7 +96,7 @@ export async function reserveStockForBatch(
 
   return prisma.$transaction(async (tx: any) => {
     // Schema-qualified explicitly (not relying on the connection's
-    // search_path) — these tables live in the `ajer_haus` Postgres schema,
+    // search_path), these tables live in the `ajer_haus` Postgres schema,
     // not `public` (see prisma/schema.prisma's multiSchema config and
     // scripts/setup-infra.sh), and $queryRaw/$executeRaw bypass Prisma's
     // own schema-aware query builder entirely.

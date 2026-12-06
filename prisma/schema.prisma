@@ -56,6 +56,7 @@ enum EnquiryStatus {
   QUOTED
   WON
   CLOSED
+  CANCELLED
 
   @@map("enquiry_status")
   @@schema("ajer_haus")
@@ -103,6 +104,8 @@ model Product {
   priceCents Int    @map("price_cents")
   currency   String @default("AUD") @db.VarChar(3)
   imageUrl   String? @map("image_url")
+  // "place" (Place Collection), "floating" or "moulded". Groups products in the admin.
+  category   String  @default("place") @db.VarChar(20)
 
   isActive  Boolean  @default(true) @map("is_active")
   createdAt DateTime @default(now()) @map("created_at")
@@ -221,6 +224,7 @@ model Order {
   currency         String @default("AUD") @db.VarChar(3)
 
   trackingNumber String?   @map("tracking_number") @db.VarChar(50)
+  note           String? // internal, admin-only
   shippedAt      DateTime? @map("shipped_at")
   deliveredAt    DateTime? @map("delivered_at")
 
@@ -262,6 +266,8 @@ model Payment {
   providerPaymentId String        @unique @map("provider_payment_id") @db.VarChar(200) // Stripe PaymentIntent id
   status            PaymentStatus @default(SUCCEEDED)
   amountCents       Int           @map("amount_cents")
+  feeCents          Int?          @map("fee_cents") // estimated transaction fee, editable in admin
+  method            String        @default("STRIPE") @db.VarChar(20) // STRIPE | CASH | BANK | OTHER
   currency          String        @default("AUD") @db.VarChar(3)
   rawPayload        Json?         @map("raw_payload")
   createdAt         DateTime      @default(now()) @map("created_at")
@@ -306,10 +312,22 @@ model Enquiry {
   details   Json
   emailSent Boolean       @default(false) @map("email_sent")
   notes     String?
+  quote     Json? // gifting: saved calculator inputs + result
+  stages    Json? // gifting: { stageKey: { at, by } } ticked by the team
   createdAt DateTime      @default(now()) @map("created_at")
   updatedAt DateTime      @default(now()) @updatedAt @map("updated_at")
 
   @@index([status, createdAt])
   @@map("enquiries")
+  @@schema("ajer_haus")
+}
+
+// Small key/value store for admin-editable settings (e.g. transaction fee %).
+model Setting {
+  key       String   @id @db.VarChar(80)
+  value     Json
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("settings")
   @@schema("ajer_haus")
 }

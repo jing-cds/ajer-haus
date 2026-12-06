@@ -52,4 +52,48 @@ describe('admin enquiries handler', () => {
     await enquiriesHandler(authedReq({ method: 'POST', body: { action: 'save-notes', enquiryId: 'e1', notes: 5 } }), createMockRes(), { prisma });
     expect(update.mock.calls[1]![0].data).toEqual({ notes: null });
   });
+
+  it('saves a recalculated quote and rejects unknown levels', async () => {
+    const update = vi.fn().mockResolvedValue({ id: 'e1' });
+    const input = { quantity: 24, scent: 'S0', label: 'L1', packaging: 'P0' };
+    const ok = createMockRes();
+    await enquiriesHandler(authedReq({ method: 'POST', body: { action: 'save-quote', enquiryId: 'e1', input } }), ok, { prisma: { enquiry: { update } } });
+    expect(ok.statusCode).toBe(200);
+    expect(update.mock.calls[0]![0].data.quote.result.totalCents).toBe(87400);
+
+    const bad = createMockRes();
+    await enquiriesHandler(authedReq({ method: 'POST', body: { action: 'save-quote', enquiryId: 'e1', input: { ...input, scent: 'S9' } } }), bad, { prisma: { enquiry: { update } } });
+    expect(bad.statusCode).toBe(400);
+  });
+
+  it('ticks and unticks a stage, moving status on quote sent and accepted', async () => {
+    const findUnique = vi.fn().mockResolvedValue({ id: 'e1', status: 'NEW', stages: null });
+    const update = vi.fn().mockResolvedValue({ id: 'e1' });
+    const prisma = { enquiry: { findUnique, update } };
+    await enquiriesHandler(authedReq({ method: 'POST', body: { action: 'set-stage', enquiryId: 'e1', stage: 'quote_sent', done: true, by: 'Jing' } }), createMockRes(), { prisma });
+    const data = update.mock.calls[0]![0].data;
+    expect(data.status).toBe('QUOTED');
+    expect(data.stages.quote_sent.by).toBe('Jing');
+
+    findUnique.mockResolvedValue({ id: 'e1', status: 'QUOTED', stages: { quote_sent: { at: 'x', by: null } } });
+    await enquiriesHandler(authedReq({ method: 'POST', body: { action: 'set-stage', enquiryId: 'e1', stage: 'quote_sent', done: false } }), createMockRes(), { prisma });
+    expect(update.mock.calls[1]![0].data.stages).toEqual({});
+
+    const bad = createMockRes();
+    await enquiriesHandler(authedReq({ method: 'POST', body: { action: 'set-stage', enquiryId: 'e1', stage: 'nope', done: true } }), bad, { prisma });
+    expect(bad.statusCode).toBe(400);
+  });
+
+  it('creates a gifting enquiry by hand', async () => {
+    const create = vi.fn().mockResolvedValue({ id: 'e9' });
+    const ok = createMockRes();
+    await enquiriesHandler(authedReq({ method: 'POST', body: { action: 'create-manual', enquiryId: 'new', name: 'Acme', email: 'a@acme.com', quantity: 48 } }), ok, { prisma: { enquiry: { create } } });
+    expect(ok.statusCode).toBe(200);
+    const data = create.mock.calls[0]![0].data;
+    expect(data.kind).toBe('quote');
+    expect(data.details.find((r: string[]) => r[0] === 'Candles')[1]).toBe('48');
+    const bad = createMockRes();
+    await enquiriesHandler(authedReq({ method: 'POST', body: { action: 'create-manual', enquiryId: 'new', name: '', email: 'x' } }), bad, { prisma: { enquiry: { create } } });
+    expect(bad.statusCode).toBe(400);
+  });
 });

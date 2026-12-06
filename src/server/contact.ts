@@ -4,7 +4,7 @@
 import { ContactSchema } from '../lib/schemas/contact.js';
 import { checkRateLimit } from '../lib/rateLimit.js';
 import { formatZodError, sendJson, parseRequestBody } from '../lib/apiHelper.js';
-import { FROM_EMAIL, contactMessageEmail } from '../lib/emailTemplate.js';
+import { FROM_EMAIL, REPLY_TO_EMAIL, contactMessageEmail, customerCopyEmail } from '../lib/emailTemplate.js';
 import { deliverEnquiry } from './enquiryHandler.js';
 
 const CONTACT_INBOX = process.env.CONTACT_INBOX_EMAIL || 'hello@ajerhaus.com';
@@ -23,7 +23,7 @@ export default async function handler(req: any, res: any): Promise<any> {
 
   const rawBody = parseRequestBody(req);
   if (rawBody._gotcha) {
-    // Honeypot tripped — pretend success so the bot doesn't learn anything.
+    // Honeypot tripped, pretend success so the bot doesn't learn anything.
     return sendJson(res, 200, { ok: true });
   }
 
@@ -41,7 +41,7 @@ export default async function handler(req: any, res: any): Promise<any> {
     record: {
       name,
       email,
-      summary: `Contact: ${topic} — ${name}`.replace(/[\r\n]+/g, ' '),
+      summary: `Contact: ${topic}, ${name}`.replace(/[\r\n]+/g, ' '),
       details: [['Name', name], ['Email', email], ['Topic', topic], ['Message', message]],
     },
     send: async () => {
@@ -52,10 +52,16 @@ export default async function handler(req: any, res: any): Promise<any> {
         from: FROM_EMAIL,
         to: CONTACT_INBOX,
         replyTo: email,
-        subject: `Contact: ${topic} — ${name}`,
+        subject: `Contact: ${topic}, ${name}`,
         html,
         text,
       });
+      try {
+        const c = customerCopyEmail({ heading: 'We got your message', intro: 'Thank you. We reply within 2 to 3 business days. Here is a copy of what you sent us.', rows: [['Name', name], ['Topic', topic], ['Message', message]] });
+        await resend.emails.send({ from: FROM_EMAIL, replyTo: REPLY_TO_EMAIL, to: email, subject: 'We got your message', html: c.html, text: c.text });
+      } catch (err) {
+        console.warn('[contact] Copy email to customer failed:', err);
+      }
     },
   });
 }

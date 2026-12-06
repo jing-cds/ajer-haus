@@ -83,10 +83,15 @@ describe('contact handler (/api/contact)', () => {
     const res = createMockRes();
     await contactHandler(req(VALID), res);
     expect(res.statusCode).toBe(200);
-    expect(mockSend).toHaveBeenCalledTimes(1);
+    expect(mockSend).toHaveBeenCalledTimes(2);
     const payload = mockSend.mock.calls[0][0];
     expect(payload.to).toBe('hello@ajerhaus.com');
     expect(payload.replyTo).toBe('jo@example.com');
+    // the customer gets a copy of their message, replies go to hello@
+    const copy = mockSend.mock.calls[1][0];
+    expect(copy.to).toBe('jo@example.com');
+    expect(copy.replyTo).toBe('hello@ajerhaus.com');
+    expect(copy.html).toContain('Your response');
   });
 
   it('returns 500 if sending the email fails', async () => {

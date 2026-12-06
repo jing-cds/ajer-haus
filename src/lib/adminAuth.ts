@@ -1,5 +1,5 @@
 /**
- * Admin panel access control — a single shared password (ADMIN_PASSWORD),
+ * Admin panel access control, a single shared password (ADMIN_PASSWORD),
  * not a per-user login. Deliberately simple, same choice Unstitch made for
  * the same reason: one person runs this pre-order, so per-admin accounts
  * aren't worth the extra surface yet.
@@ -64,7 +64,7 @@ export function buildAdminLogoutCookie(): string {
 
 /**
  * Call at the top of any admin API handler. Sends a 401 and returns false
- * if the request isn't authenticated — the caller should just `return`.
+ * if the request isn't authenticated, the caller should just `return`.
  */
 export function requireAdmin(req: any, res: any): boolean {
   if (!isAdminAuthenticated(req)) {

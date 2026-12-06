@@ -1003,7 +1003,7 @@ header #count{color:var(--ink)}
 .catalogue .btn:disabled{opacity:1;border-style:dashed;background:transparent;color:#1A1A1A;cursor:default;pointer-events:none}
 
 @font-face{font-family:AHSans;src:url(/site/42ae03669a.woff2) format('woff2');font-weight:400;font-display:swap}@font-face{font-family:AHSans;src:url(/site/e8687c72c9.woff2) format('woff2');font-weight:600;font-display:swap}@font-face{font-family:AHSans;src:url(/site/05e1cbe56f.woff2) format('woff2');font-weight:700;font-display:swap}
-/* v22 footer: four blocks — join, find your way, values, small print */
+/* v22 footer: four blocks, join, find your way, values, small print */
 footer.ft{padding:0;background:#1F1B18;color:#F4F3EF;font-family:AHSans,system-ui,sans-serif;border:0;display:block}
 footer.ft h3{font:700 13px/1.3 AHSans,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#FF8A75;margin:0 0 12px;border:0;padding:0}
 .f-join{background:#F6E9DC;color:#1A1A1A;padding:30px clamp(20px,4.4vw,64px)}
@@ -1039,7 +1039,7 @@ footer.ft .f-nav button:hover,footer.ft .f-nav a:hover{color:#FF8A75;text-decora
 #cookie>span{font:700 12px AHSans,sans-serif;letter-spacing:.14em;text-transform:uppercase;border:1px solid #F4F3EF;padding:11px 16px}
 @media(hover:hover){#cookie:not(.open):hover svg{transform:rotate(-6deg) scale(1.05)}#cookie svg{transition:transform .25s}}
 footer.ft .slip{margin:14px 0 0;padding:10px 16px;background:#FFF;color:#1A1A1A;font:italic 500 19px/1.35 AHBodoni,Georgia,serif;max-width:260px;transform:rotate(-1.5deg)}
-footer.ft .slip:empty{display:none}.slip.out{animation:slip .5s cubic-bezier(.2,1.2,.4,1)}
+footer.ft .slip{box-sizing:border-box;min-height:97px;display:flex;align-items:center;justify-content:center}footer.ft .slip:empty{visibility:hidden;background:none}.slip.out{animation:slip .5s cubic-bezier(.2,1.2,.4,1)}
 @keyframes slip{from{opacity:0;transform:translateY(-14px) rotate(3deg)}}
 @media(prefers-reduced-motion:reduce){.slip.out,#cookie.open .half{animation:none}#cookie .half{transition:none}}
 .f-values{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);margin:0 clamp(20px,4.4vw,64px);border-top:1px solid #5A544C}
@@ -1113,3 +1113,40 @@ footer.ft .ft-base a{color:inherit;margin-left:16px;text-underline-offset:3px;di
  header.compact nav{grid-column:2;grid-row:1;height:100%;border-top:0}
  header.compact #bagBtn{height:100%}
 }
+.floats .fprice{font-size:15px;margin:-2px 0 0}.floats .fprice b{color:var(--pop);font:700 22px AHBodoni,Georgia,serif}
+.listen{border-top:1px solid var(--ink);padding:40px clamp(20px,4.4vw,64px)}.listen h2{font-size:clamp(30px,4vw,48px);margin:10px 0 18px}.listen h2 em{color:var(--pop)}.listen .listenEmbed{max-width:640px}.listen iframe{width:100%;border:0;border-radius:12px;display:block}
+/* Floating candles: full-width river */
+.floats .river{margin:22px calc(-1 * clamp(20px,4.4vw,64px)) 26px;max-width:none}
+.floats .river svg{display:block;width:100%;max-width:none;height:clamp(170px,19vw,270px);stroke:none}
+.floats .river .wv{fill:none;stroke:#FFFFFF;stroke-width:2.2;stroke-linecap:round}
+.floats .river .ring{fill:none;stroke:#FFFFFF;stroke-width:1.6;opacity:.7}.floats .river .ring.r2{opacity:.35}
+.floats .river .wax{fill:#FFF6E4;stroke:#1A1A1A;stroke-width:1.6;stroke-linejoin:round}.floats .river .wax .in{fill:#F3E2BE}
+.floats .river .wick{fill:none;stroke:#1A1A1A;stroke-width:1.6}.floats .river .flame{fill:#EE5340;stroke:#1A1A1A;stroke-width:1.4}.floats .river .flame2{fill:#FFD98A;stroke:none}
+.floats ul{max-width:none}
+@media(prefers-reduced-motion:no-preference){
+.floats .river .fc{animation:bob 4.6s ease-in-out infinite}
+.floats .river .wv{animation:drift 14s linear infinite}.floats .river .w2{animation-duration:19s;animation-direction:reverse}.floats .river .w3{animation-duration:11s}.floats .river .w4{animation-duration:16s;animation-direction:reverse}
+.floats .river .glow{animation:flick 3.2s ease-in-out infinite}}
+@keyframes drift{to{transform:translateX(-720px)}}@keyframes flick{50%{opacity:.7}}
+/* Spotify playlist sizes: compact (default), medium, full */
+.listen.compact{padding:26px clamp(20px,4.4vw,64px)}.listen.compact h2{font-size:clamp(20px,2.2vw,26px);margin:6px 0 12px}.listen.compact .listenEmbed{max-width:420px}
+.listen.medium .listenEmbed{max-width:520px}.listen.full .listenEmbed{max-width:none}
+
+/* gifting: four packages, payment policy, ingredient list */
+.gcards{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:1199px){.gcards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.gcards{grid-template-columns:1fr}}
+.policy ul{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:14px;max-width:760px}
+.policy li{border-left:2px solid var(--pop);padding-left:14px}
+.ppanel ul{padding-left:20px}.ppanel ul.ings{columns:2;max-width:420px}
+/* product photos, floating candle photo */
+.slide>img.photo{flex:1;width:100%;height:100%;object-fit:cover;display:block}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.slot.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+
+/* HIDE PLACEHOLDERS for now. Delete this whole block to show them again. */
+.tbc,.draft,.tag,.floats figcaption,.s1-night{display:none!important}
+p:has(>.tbc:only-child),.ppanel p:has(.tbc),.specs>div:has(.tbc),dl.senses:has(.tbc),details p:has(>.tbc:only-child){display:none!important}
+.slot:not(.pic) p,.slot:not(.pic) svg{display:none!important}
+.floats .fphoto{margin:22px 0 0}.floats .fphoto img{display:block;width:100%;height:clamp(260px,44vw,520px);object-fit:cover}
+.floats .fphoto+.btn{margin-top:18px}

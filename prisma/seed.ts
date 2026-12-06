@@ -5,10 +5,6 @@ import { PrismaNeon } from '@prisma/adapter-neon';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { neonConfig } from '@neondatabase/serverless';
 import ws from 'ws';
-import { loadDotEnv } from '../src/lib/loadDotEnv.js';
-
-// tsx doesn't read .env by itself.
-loadDotEnv();
 
 if (typeof globalThis.WebSocket === 'undefined') {
   neonConfig.webSocketConstructor = ws;
@@ -28,13 +24,27 @@ const prisma = new PrismaClient({ adapter });
 // The four places on the Scent Map. Only the Shrine is open for pre-order.
 // Prices for the other three are placeholders until they open.
 const SCENTS = [
-  { id: 'shrine', slug: 'shrine-of-remembrance', name: 'Shrine of Remembrance', priceCents: 2600, live: true },
+  { id: 'shrine', slug: 'shrine-of-remembrance', name: 'Strangers at the Shrine', priceCents: 2600, live: true },
   { id: 'hosier', slug: 'love-affair-at-hosier', name: 'Love Affair at Hosier', priceCents: 2600, live: false },
   { id: 'yarra', slug: 'yarra-at-dusk', name: 'Yarra at Dusk', priceCents: 2600, live: false },
   { id: 'fed', slug: 'night-out-at-fed-square', name: 'Night Out at Fed Square', priceCents: 2600, live: false },
 ];
 
+// The floating candle set sold as "3 for $18". Staff pick which three go in each set.
+const FLOATING = { slug: 'floating-candles', sku: 'AH-FLOAT', name: 'Floating candles (set of 3)', priceCents: 1800 };
+
 async function main() {
+  const floating = await prisma.product.upsert({
+    where: { slug: FLOATING.slug },
+    update: {},
+    create: { ...FLOATING, category: 'floating', isActive: true },
+  });
+  await prisma.batch.upsert({
+    where: { productId_batchCode: { productId: floating.id, batchCode: 'B001' } },
+    update: {},
+    create: { productId: floating.id, batchCode: 'B001', totalUnits: 30, status: 'LIVE' }, // placeholder: set the real number of sets in the admin
+  });
+
   for (const scent of SCENTS) {
     const product = await prisma.product.upsert({
       where: { slug: scent.slug },

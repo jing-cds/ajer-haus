@@ -5,7 +5,7 @@
 import type { z } from 'zod';
 import { checkRateLimit } from '../lib/rateLimit.js';
 import { formatZodError, sendJson, parseRequestBody } from '../lib/apiHelper.js';
-import { FROM_EMAIL, enquiryEmail } from '../lib/emailTemplate.js';
+import { FROM_EMAIL, REPLY_TO_EMAIL, enquiryEmail, customerCopyEmail } from '../lib/emailTemplate.js';
 import { saveEnquiry, markEnquiryEmailed } from '../lib/enquiryStore.js';
 
 const FAILED = 'Unable to send that. Please try again shortly, or email hello@ajerhaus.com.';
@@ -47,7 +47,7 @@ export async function deliverEnquiry(
 export function enquiryHandler<S extends z.ZodType>(
   prefix: string,
   schema: S,
-  build: (data: z.output<S>) => { subject: string; replyTo: string; rows: [string, string][]; name?: string; attachments?: { filename: string; content: string }[] }
+  build: (data: z.output<S>) => { subject: string; replyTo: string; rows: [string, string][]; name?: string; attachments?: { filename: string; content: string }[]; copy?: { heading: string; intro: string } }
 ) {
   return async function handler(req: any, res: any): Promise<any> {
     if (req.method !== 'POST') {
@@ -67,7 +67,7 @@ export function enquiryHandler<S extends z.ZodType>(
       const formatted = formatZodError(parsed.error);
       return sendJson(res, 400, { error: formatted.message, fieldErrors: formatted.fieldErrors });
     }
-    const { subject, replyTo, rows, attachments, name } = build(parsed.data);
+    const { subject, replyTo, rows, attachments, name, copy } = build(parsed.data);
 
     return deliverEnquiry(res, {
       prefix,
@@ -87,6 +87,15 @@ export function enquiryHandler<S extends z.ZodType>(
           ...(attachments ? { attachments } : {}),
         });
         if (result?.error) throw result.error;
+        if (copy) {
+          // A copy of their response for the customer. Never fails the request.
+          try {
+            const c = customerCopyEmail({ heading: copy.heading, intro: copy.intro, rows });
+            await resend.emails.send({ from: FROM_EMAIL, replyTo: REPLY_TO_EMAIL, to: replyTo, subject: copy.heading, html: c.html, text: c.text });
+          } catch (err) {
+            console.warn(`[${prefix}] Copy email to customer failed:`, err);
+          }
+        }
       },
     });
   };
