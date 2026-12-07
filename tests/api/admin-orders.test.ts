@@ -41,6 +41,8 @@ describe('admin orders handler', () => {
 
   it('GET lists orders most-recent-first', async () => {
     const findManySpy = vi.spyOn(prisma.order, 'findMany').mockResolvedValue([{ id: 'order-1' }] as any);
+    vi.spyOn(prisma.product, 'findMany').mockResolvedValue([] as any);
+    vi.spyOn((prisma as any).setting, 'findUnique').mockResolvedValue(null as any);
     const res = createMockRes();
     await ordersHandler(authedReq({ method: 'GET' }), res);
     expect(res.statusCode).toBe(200);
