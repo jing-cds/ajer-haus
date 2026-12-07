@@ -1,5 +1,5 @@
 /**
- * Small stateless signed-token helper — HMAC-SHA256 over a base64url JSON
+ * Small stateless signed-token helper, HMAC-SHA256 over a base64url JSON
  * payload, with an expiry baked in. No database/session store needed.
  *
  * Used for two unrelated things that both just need "a tamper-proof,
@@ -8,7 +8,7 @@
  *   - the customer order-lookup magic link (api/stripe-webhook.ts,
  *     src/server/order-lookup.ts)
  *
- * NOT a JWT implementation (no alg negotiation, no standard claims) —
+ * NOT a JWT implementation (no alg negotiation, no standard claims) -
  * deliberately minimal for what this site actually needs.
  */
 import crypto from 'node:crypto';
@@ -16,7 +16,7 @@ import crypto from 'node:crypto';
 function getSecret() {
   const secret = process.env.SESSION_SECRET;
   if (!secret) {
-    throw new Error('SESSION_SECRET is not configured — set it in .env');
+    throw new Error('SESSION_SECRET is not configured, set it in .env');
   }
   return secret;
 }
@@ -34,7 +34,7 @@ export function sign(payload: Record<string, any>, ttlSeconds: number): string {
 
 /**
  * Returns the decoded payload if the token is well-formed, correctly
- * signed, and not expired — otherwise null. Never throws on bad input.
+ * signed, and not expired, otherwise null. Never throws on bad input.
  */
 export function verify(token?: string | null): Record<string, any> | null {
   if (!token || typeof token !== 'string') return null;

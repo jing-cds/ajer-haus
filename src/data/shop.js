@@ -1,10 +1,10 @@
 // Shop constants shared by the cart drawer and the product page.
-// Checkout itself now goes through /api/create-checkout-session (Stripe) —
+// Checkout itself now goes through /api/create-checkout-session (Stripe) -
 // see src/components/SiteOverlays.jsx's cart submit handler.
 import { DELIVERY_FEE_CENTS, FREE_DELIVERY_OVER_CENTS } from '../lib/delivery.js';
 
 export const PRODUCT_SLUG = 'shrine-of-remembrance';
-// Dollars for display only — src/lib/delivery.ts (cents) is the one place
+// Dollars for display only, src/lib/delivery.ts (cents) is the one place
 // that knows the actual fee/threshold; the real charge always comes from
 // resolveDeliveryFeeCents on the server, never from this display copy.
 export const DELIVERY_FEE = DELIVERY_FEE_CENTS / 100;

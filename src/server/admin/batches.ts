@@ -8,6 +8,15 @@ import { getAvailableStock } from '../../lib/inventory.js';
 
 const VALID_STATUSES = Object.values(BatchStatus);
 
+// Adds the live availableStock to an updated batch so the admin table refreshes.
+async function withStock(batch: any) {
+  try {
+    return { ...batch, availableStock: await getAvailableStock(batch.id) };
+  } catch {
+    return batch;
+  }
+}
+
 export default defineAdminResource({
   idField: 'batchId',
 
@@ -29,7 +38,55 @@ export default defineAdminResource({
         throw new AdminValidationError('totalUnits must be a non-negative integer');
       }
       const batch = await prisma.batch.update({ where: { id: body.batchId }, data: { totalUnits } });
-      return { batch };
+      return { batch: await withStock(batch) };
+    },
+
+    'update-details': async (prisma, body) => {
+      const data: Record<string, unknown> = {};
+      if (typeof body.batchCode === 'string') {
+        const code = body.batchCode.trim().slice(0, 20);
+        if (!code) throw new AdminValidationError('Batch code is required.');
+        data.batchCode = code;
+      }
+      if ('releaseAt' in body) {
+        if (!body.releaseAt) data.releaseAt = null;
+        else {
+          const d = new Date(body.releaseAt);
+          if (Number.isNaN(d.getTime())) throw new AdminValidationError('Release date is not valid.');
+          data.releaseAt = d;
+        }
+      }
+      if ('totalUnits' in body) {
+        const n = Number(body.totalUnits);
+        if (!Number.isInteger(n) || n < 0) throw new AdminValidationError('totalUnits must be a non-negative integer');
+        data.totalUnits = n;
+      }
+      try {
+        const batch = await prisma.batch.update({ where: { id: body.batchId }, data });
+        return { batch: await withStock(batch) };
+      } catch (err: any) {
+        if (err?.code === 'P2002') throw new AdminValidationError('That product already has a batch with this code.');
+        throw err;
+      }
+    },
+
+    'create-batch': async (prisma, body) => {
+      const code = typeof body.batchCode === 'string' ? body.batchCode.trim().slice(0, 20) : '';
+      const totalUnits = Number(body.totalUnits);
+      if (!code) throw new AdminValidationError('Batch code is required.');
+      if (!Number.isInteger(totalUnits) || totalUnits < 0) throw new AdminValidationError('totalUnits must be a non-negative integer');
+      const status = VALID_STATUSES.includes(body.status) ? body.status : 'UPCOMING';
+      const releaseAt = body.releaseAt ? new Date(body.releaseAt) : null;
+      try {
+        const batch = await prisma.batch.create({
+          data: { productId: String(body.productId), batchCode: code, totalUnits, status, releaseAt },
+          include: { product: { select: { name: true, slug: true } } },
+        });
+        return { batch: { ...batch, availableStock: totalUnits } };
+      } catch (err: any) {
+        if (err?.code === 'P2002') throw new AdminValidationError('That product already has a batch with this code.');
+        throw err;
+      }
     },
 
     'set-status': async (prisma, body) => {
@@ -37,7 +94,7 @@ export default defineAdminResource({
         throw new AdminValidationError(`status must be one of ${VALID_STATUSES.join(', ')}`);
       }
       const batch = await prisma.batch.update({ where: { id: body.batchId }, data: { status: body.status } });
-      return { batch };
+      return { batch: await withStock(batch) };
     },
   },
 });

@@ -21,6 +21,7 @@ const OPEN_PREFIXES = [
   '/_astro/',
   '/site/',
   '/favicon',
+  '/logo.png',
   '/robots.txt',
 ];
 

@@ -30,7 +30,7 @@ export default async function handler(req: any, res: any, deps: { prisma?: any }
       data: { unsubscribedAt: new Date() },
     });
   } catch (err: any) {
-    // P2025 = row no longer exists, which still means "not subscribed" —
+    // P2025 = row no longer exists, which still means "not subscribed" -
     // treat as success rather than surfacing an error to the clicker.
     if (err?.code !== 'P2025') {
       console.error('[unsubscribe] Failed to record unsubscribe:', err);

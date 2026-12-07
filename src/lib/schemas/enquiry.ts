@@ -1,4 +1,4 @@
-// src/lib/schemas/enquiry.ts — the gifting quote form and "suggest a place".
+// src/lib/schemas/enquiry.ts, the gifting quote form and "suggest a place".
 import { z } from 'zod';
 
 const text = (max: number) => z.string().trim().max(max, 'That is too long');
@@ -10,16 +10,18 @@ export const QUOTE_TIERS = {
   '01': { label: '01 · Your logo, our place', min: 24 },
   '02': { label: '02 · Your colours, our world', min: 48 },
   '03': { label: '03 · Your place, illustrated', min: 96 },
+  '04': { label: '04 · Your place, sculpted', min: 192 },
   '': { label: 'Not sure yet', min: 24 },
   story: { label: 'Private Scent Story (team session)', min: 1 },
 } as const;
 
 export const ADD_ONS = {
   card: 'Message card',
-  wrap: 'Kraft paper + ribbon',
+  wrap: 'Mini bag + ribbon',
   post: 'Several addresses',
   story: 'Scent Story session',
-  scent: 'New scent',
+  scent: 'Your new scent by Ajer Haus',
+  sculpt: 'Your place sculpture',
 } as const;
 
 // 3 MB of file is about 4 MB as base64, which stays under Vercel's 4.5 MB request limit.
@@ -30,8 +32,8 @@ export const QuoteSchema = z
     name: required('Please enter your name', 100),
     email,
     phone: text(40).regex(/^[\d\s+()-]*$/, 'Check the phone number').optional().default(''),
-    tier: z.enum(['01', '02', '03', '', 'story']),
-    addons: z.array(z.enum(['card', 'wrap', 'post', 'story', 'scent'])).max(5).default([]),
+    tier: z.enum(['01', '02', '03', '04', '', 'story']),
+    addons: z.array(z.enum(['card', 'wrap', 'post', 'story', 'scent', 'sculpt'])).max(6).default([]),
     occasion: required('Choose the occasion', 80),
     quantity: z.number().int('Enter a whole number').min(1, 'Enter a quantity').max(100000),
     neededBy: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose the date you need them'),

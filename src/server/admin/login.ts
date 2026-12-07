@@ -14,7 +14,7 @@ export default async function handler(req: any, res: any): Promise<any> {
     return sendJson(res, 405, { error: 'Method not allowed' });
   }
 
-  // Deliberately tight — this is the one endpoint an attacker would try to
+  // Deliberately tight, this is the one endpoint an attacker would try to
   // brute-force a single shared password against.
   const rateResult = checkRateLimit(req, { limit: 8, windowMs: 60000, prefix: 'admin-login' });
   if (!rateResult.success) {

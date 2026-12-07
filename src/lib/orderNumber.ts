@@ -1,5 +1,5 @@
 /**
- * Order number generator — "AH-2026-000123". Not guaranteed collision-free
+ * Order number generator, "AH-2026-000123". Not guaranteed collision-free
  * on its own (six random digits); callers that insert the result into
  * Order.orderNumber (which is DB-unique) should retry generation on a
  * unique-constraint violation rather than relying on this alone. See

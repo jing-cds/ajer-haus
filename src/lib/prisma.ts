@@ -17,7 +17,7 @@ const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient | null 
 // driver, needed for the HTTP-reachable connection model Vercel's
 // Serverless Functions run under). The real-Postgres integration test tier
 // (tests/integration/) instead points it at a plain `postgres:16` service
-// container — ordinary TCP, no Neon proxy in front of it — so a plain
+// container, ordinary TCP, no Neon proxy in front of it, so a plain
 // `pg`-based adapter is used there. Same generated Prisma Client either
 // way; only the driver adapter differs, so `reserveStockForBatch` and the
 // rest of src/lib/inventory.ts run against genuine Postgres row-locking in

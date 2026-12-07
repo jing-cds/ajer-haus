@@ -17,7 +17,8 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:integration": "DATABASE_URL=\"$TEST_DATABASE_URL\" sh -c 'prisma db push --accept-data-loss && vitest run --config vitest.integration.config.ts'",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "stripe:listen": "bash scripts/stripe-listen.sh"
   },
   "dependencies": {
     "@astrojs/react": "^7.1.0",

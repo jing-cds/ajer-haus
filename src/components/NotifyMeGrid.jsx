@@ -31,7 +31,7 @@ function NotifyCard({ place }) {
       <strong>{place.name}</strong>
       {place.teaser && <p style={{ margin: '6px 0 12px', fontSize: 14 }}>{place.teaser}</p>}
       {state === 'done' ? (
-        <p role="status" style={{ fontSize: 14 }}>You're on the list — we'll email you when it's poured.</p>
+        <p role="status" style={{ fontSize: 14 }}>You're on the list. We'll email you when it's poured.</p>
       ) : (
         <form onSubmit={submit} className="poRow" style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
           <input

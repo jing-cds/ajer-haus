@@ -1,7 +1,7 @@
 /**
  * Delivery pricing/validation. Ajer Haus only ships within Victoria and
  * charges one flat fee (free over a threshold) or offers free Melbourne CBD
- * pickup — nothing like Unstitch's distance-tiered DeliveryZone table is
+ * pickup, nothing like Unstitch's distance-tiered DeliveryZone table is
  * needed here, so this stays plain constants + functions, matching the
  * values already hardcoded in src/data/shop.js on the frontend.
  */

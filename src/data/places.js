@@ -1,6 +1,6 @@
 // The seven places of The Place Collection.
 // status: 'preorder' (open now) | 'soon' (foreshadowed, not yet poured)
-// slug matches the Product.slug seeded in prisma/seed.ts — used when
+// slug matches the Product.slug seeded in prisma/seed.ts, used when
 // calling /api/subscribe (notify-me) or /api/create-checkout-session.
 // x / y: position on the 1600 x 1200 map plane.
 export const PREORDER_URL = '/pre-order';
@@ -71,7 +71,7 @@ const RAW_PLACES = [
 
 // Several components (Shop.jsx, Collection.jsx) read `p.live`/`p.pre`
 // booleans that never existed on the entries above (they only ever had
-// `status`) — a pre-existing mismatch that made every "Available now /
+// `status`), a pre-existing mismatch that made every "Available now /
 // Pre-order / Coming soon" badge always evaluate to "Coming soon". Derived
 // here, once, from the single `status` source of truth, so every existing
 // call site starts reading the right value instead of being rewritten

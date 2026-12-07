@@ -1,7 +1,7 @@
 // src/lib/loadDotEnv.ts
 // Shared by src/lib/prisma.ts and src/lib/stripe.ts, which both need their
 // env vars loaded before constructing a client at import time. (Not shared
-// with astro.config.mjs's own copy — that one runs as plain Node ESM before
+// with astro.config.mjs's own copy, that one runs as plain Node ESM before
 // Vite/tsx starts, so it can't import a .ts file from src/lib.)
 import fs from 'node:fs';
 import path from 'node:path';

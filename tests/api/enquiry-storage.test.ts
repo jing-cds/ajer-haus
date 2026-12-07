@@ -37,7 +37,7 @@ describe('enquiries are stored before they are emailed', () => {
     const res = await run(contact, msg);
     expect(res.statusCode).toBe(200);
     expect(create.mock.calls[0]![0].data).toMatchObject({ kind: 'contact', email: 'jo@example.com' });
-    expect(mockSend).toHaveBeenCalledTimes(1);
+    expect(mockSend).toHaveBeenCalledTimes(2);
     expect(update).toHaveBeenCalledWith({ where: { id: 'enq-1' }, data: { emailSent: true } });
   });
 

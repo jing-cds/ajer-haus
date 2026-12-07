@@ -1,12 +1,12 @@
 // api/stripe-webhook.ts
-// Vercel Serverless Function — the authoritative source of truth for order
+// Vercel Serverless Function, the authoritative source of truth for order
 // state. Stripe Checkout only tells the customer's browser "it worked";
 // this webhook is what actually creates the Order and converts the stock
 // reservation (or releases it back to stock if the customer never
 // completes payment).
 //
-// IMPORTANT — raw body handling: Stripe's signature verification needs the
-// exact, unparsed request bytes. We never touch `req.body` in this file —
+// IMPORTANT, raw body handling: Stripe's signature verification needs the
+// exact, unparsed request bytes. We never touch `req.body` in this file -
 // see getRawBody() below, which also transparently supports the local
 // `astro dev` middleware (astro.config.mjs), which stashes the unparsed
 // bytes on `req.rawBody` for this one route instead of JSON-parsing them.
@@ -19,8 +19,9 @@ import { sendJson } from '../src/lib/apiHelper.js';
 import { sign } from '../src/lib/signedToken.js';
 import { getSiteOrigin } from '../src/lib/siteOrigin.js';
 import { generateOrderNumber } from '../src/lib/orderNumber.js';
-import { FROM_EMAIL, orderConfirmationEmail } from '../src/lib/emailTemplate.js';
-import { decodeOrderIntake } from '../src/lib/orderIntake.js';
+import { FROM_EMAIL, REPLY_TO_EMAIL, orderConfirmationEmail } from '../src/lib/emailTemplate.js';
+import { decodeOrderIntake, intakeItems } from '../src/lib/orderIntake.js';
+import { computeFeeCents, getFeeSettings } from '../src/lib/fees.js';
 
 const ORDER_LOOKUP_TOKEN_TTL_SECONDS = 180 * 24 * 60 * 60;
 const MAX_ORDER_NUMBER_ATTEMPTS = 5;
@@ -79,6 +80,7 @@ async function sendOrderConfirmationEmail({
     });
     const result = await resend.emails.send({
       from: FROM_EMAIL,
+      replyTo: REPLY_TO_EMAIL,
       to: email,
       subject: `Your Ajer Haus order ${orderNumber} is confirmed`,
       html,
@@ -93,7 +95,7 @@ async function sendOrderConfirmationEmail({
 }
 
 /**
- * Handles `checkout.session.completed` — payment succeeded. Creates the
+ * Handles `checkout.session.completed`, payment succeeded. Creates the
  * Customer (find-or-create by email), the Order + one OrderItem, and the
  * Payment record, then converts the stock Reservation. Idempotent on
  * `Payment.providerPaymentId`, so a Stripe retry of the same event is a
@@ -109,7 +111,7 @@ async function handleCheckoutCompleted(prisma: any, session: any) {
   }
 
   const intake = decodeOrderIntake(session.metadata);
-  const { reservationId, productId, batchId, quantity, recipientName, deliveryMethod, deliveryFeeCents, address, marketingOptIn } = intake;
+  const { recipientName, deliveryMethod, deliveryFeeCents, address, marketingOptIn } = intake;
   const paymentIntentId = typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id;
 
   if (!paymentIntentId) {
@@ -118,7 +120,7 @@ async function handleCheckoutCompleted(prisma: any, session: any) {
   }
 
   // Idempotency guard: if we've already recorded this PaymentIntent, this
-  // is a Stripe webhook retry (or a race with another delivery) — no-op.
+  // is a Stripe webhook retry (or a race with another delivery), no-op.
   const existingPayment = await prisma.payment.findUnique({ where: { providerPaymentId: paymentIntentId } });
   if (existingPayment) {
     console.log('[stripe-webhook] Payment already recorded, skipping:', paymentIntentId);
@@ -134,6 +136,7 @@ async function handleCheckoutCompleted(prisma: any, session: any) {
   const totalCents = session.amount_total ?? 0;
   const currency = (session.currency || 'aud').toUpperCase();
   const subtotalCents = totalCents - deliveryFeeCents;
+  const bagItems = intakeItems(intake).filter((i) => i.productId && i.batchId && i.quantity > 0);
 
   let orderItemsForEmail: Array<{ name: string; quantity: number }> = [];
   let deliveryAddressForEmail: { line1: string; line2?: string | null; suburb: string; postcode: string } | null = null;
@@ -149,7 +152,7 @@ async function handleCheckoutCompleted(prisma: any, session: any) {
     });
 
     // Bag drawer's "keep me posted" opt-in, carried through as Checkout
-    // Session metadata — never touches unsubscribedAt, same rule
+    // Session metadata, never touches unsubscribedAt, same rule
     // src/server/subscribe.ts follows, so a buyer who previously
     // unsubscribed isn't silently resubscribed just because they bought
     // something.
@@ -176,15 +179,15 @@ async function handleCheckoutCompleted(prisma: any, session: any) {
       deliveryAddressForEmail = { line1: createdAddress.line1, suburb: createdAddress.suburb, postcode: createdAddress.postcode };
     }
 
-    // Retry on a rare orderNumber collision (six random digits — see
+    // Retry on a rare orderNumber collision (six random digits, see
     // src/lib/orderNumber.ts) rather than relying on luck alone.
     // OrderIntake.deliveryMethod stays lowercase ('delivery'/'pickup') to
     // match the rest of the checkout vocabulary (src/lib/schemas/
-    // checkout.ts, src/lib/delivery.ts) — Prisma's DeliveryMethod enum is
+    // checkout.ts, src/lib/delivery.ts), Prisma's DeliveryMethod enum is
     // uppercase, so that translation happens right here, at the one place
     // that writes it. Previously the raw lowercase value was passed
     // straight through: every real checkout failed this write (caught by
-    // Prisma's enum validation), rolling back the whole transaction — the
+    // Prisma's enum validation), rolling back the whole transaction, the
     // mocked unit test never caught it because its fake tx.order.create
     // doesn't validate against the real schema.
     const prismaDeliveryMethod = deliveryMethod === 'pickup' ? DeliveryMethod.PICKUP : DeliveryMethod.DELIVERY;
@@ -212,22 +215,22 @@ async function handleCheckoutCompleted(prisma: any, session: any) {
       }
     }
 
-    if (productId && batchId && quantity > 0) {
-      const product = await tx.product.findUnique({ where: { id: productId } });
-      if (product) {
-        orderItemsForEmail = [{ name: product.name, quantity }];
-        const unitPriceCents = Math.round(subtotalCents / quantity);
-        await tx.orderItem.create({
-          data: {
-            orderId: order.id,
-            productId,
-            batchId,
-            quantity,
-            unitPriceCents,
-            lineTotalCents: subtotalCents,
-          },
-        });
-      }
+    for (const item of bagItems) {
+      const product = await tx.product.findUnique({ where: { id: item.productId } });
+      if (!product) continue;
+      orderItemsForEmail.push({ name: product.name, quantity: item.quantity });
+      // One product: split what was actually paid. Several: price each line from the product.
+      const lineTotalCents = bagItems.length === 1 ? subtotalCents : product.priceCents * item.quantity;
+      await tx.orderItem.create({
+        data: {
+          orderId: order.id,
+          productId: item.productId,
+          batchId: item.batchId,
+          quantity: item.quantity,
+          unitPriceCents: bagItems.length === 1 ? Math.round(subtotalCents / item.quantity) : product.priceCents,
+          lineTotalCents,
+        },
+      });
     }
 
     await tx.payment.create({
@@ -236,13 +239,15 @@ async function handleCheckoutCompleted(prisma: any, session: any) {
         providerPaymentId: paymentIntentId,
         status: 'SUCCEEDED',
         amountCents: totalCents,
+        feeCents: computeFeeCents(totalCents, await getFeeSettings(tx)),
+        method: 'STRIPE',
         currency,
         rawPayload: session,
       },
     });
 
-    if (reservationId) {
-      await markReservationConverted(tx, reservationId);
+    for (const item of bagItems) {
+      if (item.reservationId) await markReservationConverted(tx, item.reservationId);
     }
 
     return order;
@@ -263,14 +268,15 @@ async function handleCheckoutCompleted(prisma: any, session: any) {
 
 /**
  * Handles `checkout.session.expired` and
- * `checkout.session.async_payment_failed` — no payment is coming. Releases the
+ * `checkout.session.async_payment_failed`, no payment is coming. Releases the
  * reservation back to available stock.
  */
 async function handleCheckoutAbandoned(session: any) {
-  const reservationId = session.metadata?.reservationId;
-  if (!reservationId) return;
-  await releaseReservation(reservationId);
-  console.log(`[stripe-webhook] Released reservation ${reservationId} from unpaid session ${session.id}`);
+  const ids = intakeItems(decodeOrderIntake(session.metadata)).map((i) => i.reservationId).filter(Boolean);
+  for (const id of ids) {
+    await releaseReservation(id);
+    console.log(`[stripe-webhook] Released reservation ${id} from unpaid session ${session.id}`);
+  }
 }
 
 export default async function handler(req: any, res: any, deps: { prisma?: any; stripe?: any } = {}): Promise<any> {
@@ -316,13 +322,13 @@ export default async function handler(req: any, res: any, deps: { prisma?: any; 
         await handleCheckoutAbandoned(event.data.object);
         break;
       default:
-        // Unhandled event types are fine to ignore — Stripe considers a
+        // Unhandled event types are fine to ignore, Stripe considers a
         // 2xx response "delivered" regardless of whether we acted on it.
         break;
     }
   } catch (err) {
     console.error(`[stripe-webhook] Error handling ${event.type}:`, err);
-    // Return 500 so Stripe retries — the DB write may be transiently down.
+    // Return 500 so Stripe retries, the DB write may be transiently down.
     return sendJson(res, 500, { error: 'Webhook handler error' });
   }
 

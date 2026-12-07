@@ -38,7 +38,7 @@ export default function NewsletterSignup() {
   };
 
   if (status === 'done') {
-    return <p style={{ color: '#F4F8F5', fontSize: 15, margin: 0 }}>You're on the list — thank you.</p>;
+    return <p style={{ color: '#F4F8F5', fontSize: 15, margin: 0 }}>You're on the list, thank you.</p>;
   }
 
   return (
