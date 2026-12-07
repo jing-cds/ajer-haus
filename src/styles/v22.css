@@ -1150,3 +1150,6 @@ p:has(>.tbc:only-child),.ppanel p:has(.tbc),.specs>div:has(.tbc),dl.senses:has(.
 .slot:not(.pic) p,.slot:not(.pic) svg{display:none!important}
 .floats .fphoto{margin:22px 0 0}.floats .fphoto img{display:block;width:100%;height:clamp(260px,44vw,520px);object-fit:cover}
 .floats .fphoto+.btn{margin-top:18px}
+
+/* THUMB CAPTIONS HIDDEN */
+.thumb small{display:none}
