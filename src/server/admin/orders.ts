@@ -2,7 +2,8 @@
 // GET  -> list orders (most recent first) plus what the "new order" form needs
 //         (active products with their batches, fee settings).
 // POST -> { action, orderId, ... }:
-//   mark-shipped, mark-delivered, save-details (note + delivery address),
+//   mark-shipped (emails the customer), mark-ready (pickup orders; emails the
+//   pickup details), mark-delivered, save-details (note + delivery address),
 //   set-fee (payment fee %), create-manual (orderId: "new"),
 //   save-fee-defaults (orderId: "settings").
 import { randomUUID } from 'node:crypto';
@@ -10,6 +11,7 @@ import { OrderStatus, DeliveryMethod } from '@prisma/client';
 import { defineAdminResource, AdminValidationError } from './resource.js';
 import { generateOrderNumber } from '../../lib/orderNumber.js';
 import { computeFeeCents, getFeeSettings } from '../../lib/fees.js';
+import { sendFulfilmentEmail } from '../../lib/orderEmails.js';
 
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const cents = (v: unknown) => Math.max(0, Math.round(Number(v) || 0));
@@ -44,7 +46,18 @@ export default defineAdminResource({
         where: { id: body.orderId },
         data: { status: OrderStatus.OUT_FOR_DELIVERY, shippedAt: new Date(), trackingNumber: trackingNumber || null },
       });
-      return { order };
+      // Customer email is best-effort and can be switched off (notify: false).
+      const email = body.notify === false ? { sent: false, skipped: true } : await sendFulfilmentEmail(prisma, body.orderId, { kind: 'shipped', trackingNumber });
+      return { order, email };
+    },
+
+    // Pickup orders: "packed" = ready to collect. The admin writes where and when.
+    'mark-ready': async (prisma, body) => {
+      const pickupDetails = str(body.pickupDetails, 1000);
+      if (!pickupDetails) throw new AdminValidationError('Write the pickup point, day and time first.');
+      const order = await prisma.order.update({ where: { id: body.orderId }, data: { status: OrderStatus.PACKED } });
+      const email = body.notify === false ? { sent: false, skipped: true } : await sendFulfilmentEmail(prisma, body.orderId, { kind: 'pickup-ready', pickupDetails });
+      return { order, email };
     },
 
     'mark-delivered': async (prisma, body) => {

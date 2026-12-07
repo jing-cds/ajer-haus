@@ -240,11 +240,15 @@ function DropSaleDetail({ order, onUpdated, onDeleted, feeSettings }) {
   const [note, setNote] = useState(order.note || '');
   const [addr, setAddr] = useState(order.deliveryAddress || { recipientName: order.customer?.name || '', state: 'VIC' });
   const [busy, setBusy] = useState(false);
+  const [pickup, setPickup] = useState('');
+  const [mailMsg, setMailMsg] = useState('');
+  const isPickup = order.deliveryMethod === 'PICKUP';
   const run = async (body) => {
     setBusy(true);
     try {
       const data = await postJson('/api/admin/orders', { orderId: order.id, ...body });
       onUpdated({ ...order, ...data.order });
+      if (data.email) setMailMsg(data.email.sent ? 'Customer emailed.' : data.email.skipped ? 'Customer not emailed.' : `Status saved, but the email did not send: ${data.email.error || 'unknown error'}`);
     } catch (err) {
       alert(err.message);
     } finally {
@@ -260,11 +264,22 @@ function DropSaleDetail({ order, onUpdated, onDeleted, feeSettings }) {
           <span><strong>Total:</strong> {money(order.totalCents)} {order.currency} ({order.deliveryMethod === 'PICKUP' ? 'pickup' : 'delivery'})</span>
         </div>
         <h3 className="adminH3" style={{ marginTop: 16 }}>Fulfilment</h3>
-        <div className="adminRowActions">
-          <input className="adminInput" placeholder="Tracking #" value={tracking} onChange={(e) => setTracking(e.target.value)} style={{ width: 160 }} />
-          <button type="button" className="btn2 sm" disabled={busy} onClick={() => run({ action: 'mark-shipped', trackingNumber: tracking })}>Mark shipped</button>
-          <button type="button" className="btn2 sm" disabled={busy} onClick={() => run({ action: 'mark-delivered' })}>Mark delivered</button>
-        </div>
+        {isPickup ? (
+          <>
+            <textarea className="adminInput" rows={3} style={{ width: '100%', padding: 10 }} placeholder="Pickup point, day and time, e.g. Flinders St Station, Fri 19 Dec, 5 to 7pm" value={pickup} onChange={(e) => setPickup(e.target.value)} />
+            <div className="adminRowActions" style={{ marginTop: 6 }}>
+              <button type="button" className="btn2 sm" disabled={busy} onClick={() => run({ action: 'mark-ready', pickupDetails: pickup })}>Mark ready for pickup (emails customer)</button>
+              <button type="button" className="btn2 sm" disabled={busy} onClick={() => run({ action: 'mark-delivered' })}>Mark collected</button>
+            </div>
+          </>
+        ) : (
+          <div className="adminRowActions">
+            <input className="adminInput" placeholder="Tracking #" value={tracking} onChange={(e) => setTracking(e.target.value)} style={{ width: 160 }} />
+            <button type="button" className="btn2 sm" disabled={busy} onClick={() => run({ action: 'mark-shipped', trackingNumber: tracking })}>Mark shipped (emails customer)</button>
+            <button type="button" className="btn2 sm" disabled={busy} onClick={() => run({ action: 'mark-delivered' })}>Mark delivered</button>
+          </div>
+        )}
+        {mailMsg ? <p className="adminNote" style={{ marginTop: 6 }}>{mailMsg}</p> : null}
         <h3 className="adminH3" style={{ marginTop: 16 }}>Delivery address</h3>
         <AddressFields value={addr} onChange={setAddr} />
         <h3 className="adminH3" style={{ marginTop: 16 }}>Internal note</h3>
