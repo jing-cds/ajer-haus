@@ -53,7 +53,7 @@ async function sendOrderConfirmationEmail({
   orderNumber: string;
   totalCents: number;
   currency: string;
-  items: Array<{ name: string; quantity: number }>;
+  items: Array<{ name: string; quantity: number; lineTotalCents?: number }>;
   deliveryMethodLabel: string;
   deliveryFeeCents: number;
   deliveryAddress: { line1: string; line2?: string | null; suburb: string; postcode: string } | null;
@@ -138,7 +138,7 @@ async function handleCheckoutCompleted(prisma: any, session: any) {
   const subtotalCents = totalCents - deliveryFeeCents;
   const bagItems = intakeItems(intake).filter((i) => i.productId && i.batchId && i.quantity > 0);
 
-  let orderItemsForEmail: Array<{ name: string; quantity: number }> = [];
+  let orderItemsForEmail: Array<{ name: string; quantity: number; lineTotalCents: number }> = [];
   let deliveryAddressForEmail: { line1: string; line2?: string | null; suburb: string; postcode: string } | null = null;
 
   const order = await prisma.$transaction(async (tx: any) => {
@@ -218,9 +218,9 @@ async function handleCheckoutCompleted(prisma: any, session: any) {
     for (const item of bagItems) {
       const product = await tx.product.findUnique({ where: { id: item.productId } });
       if (!product) continue;
-      orderItemsForEmail.push({ name: product.name, quantity: item.quantity });
       // One product: split what was actually paid. Several: price each line from the product.
       const lineTotalCents = bagItems.length === 1 ? subtotalCents : product.priceCents * item.quantity;
+      orderItemsForEmail.push({ name: product.name, quantity: item.quantity, lineTotalCents });
       await tx.orderItem.create({
         data: {
           orderId: order.id,
